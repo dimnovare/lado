@@ -34,6 +34,12 @@ const rows = async (b: Uint8Array) => { const t = await read(b); return typeof t
 describe("the measure of a sheet", () => {
   /** The library's own reader of one sheet, taken from inside, so that a new version of it that counts differently shows up here. */
   const inside = async (file: string) => (await import(/* @vite-ignore */ new URL(`../node_modules/read-excel-file/modules/${file}`, import.meta.url).href)).default;
+  it("knows every mark the library reacts to", () => {
+    // If this fails after an update: read what the library does with the new mark, and whether it can cost more than its place in the file.
+    const marks = (f: string) => [...new Set([...fs.readFileSync(`node_modules/read-excel-file/modules/xlsx/xml/${f}.js`, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "").matchAll(/tagName [=!]==? ['"](\w+)['"]/g)].map((m) => m[1]))].sort().join(" ");
+    expect(fs.readdirSync("node_modules/read-excel-file/modules/xlsx/xml").filter((f) => f.endsWith(".js")).join(" ")).toBe("parseBoolean.js parseCellAddress.js parseFilePaths.js parseSharedStrings.js parseSheet.js parseSheetDataCell.js parseStyles.js parseSummary.js unescapeString.js");
+    expect(["parseSheet", "parseSummary", "parseFilePaths", "parseSharedStrings", "parseStyles"].map(marks)).toEqual(["c dimension f is mergeCell r rPh row sheetData t v", "sheet workbookPr", "Relationship", "r rPh si t", "cellStyleXfs cellXfs numFmt xf"]);
+  });
   it("is never less than what the library builds", async () => {
     const parseSheet = await inside("xlsx/xml/parseSheet.js"), parseXml = await inside("xml/parseXml.js");
     let seed = 20261230; const rnd = (n: number) => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) % n, pick = <T,>(a: T[]) => a[rnd(a.length)];
@@ -87,6 +93,13 @@ describe("Excel files that try to be too much", () => {
     expect(await read(many(`<sheetData><row r="1048576"/></sheetData>`, 190, 190))).toBe("tooBig"); expect(await read(many(`<sheetData><row r="1048576"/></sheetData>`, 1, 190))).toBe("tooBig");
     expect(await read(many(`<sheetData>${HEAD}</sheetData>${"<a/>".repeat(1_000_000)}`, 1, 190))).toBe("tooBig");
     expect(await read(many(`<sheetData>${HEAD}</sheetData><mergeCells>${`<mergeCell ref="A1"/>`.repeat(150_000)}</mergeCells>`, 1, 190))).toBe("tooBig");
+  });
+  it("refuses a merged field with millions of corners and a number format of millions of pieces", async () => {
+    const p = parts(HEAD), sheet = (more: string) => zipSync({ ...p, "xl/worksheets/sheet1.xml": x(`<worksheet>${more}<sheetData>${HEAD}</sheetData></worksheet>`) }), far = `A1${":A1".repeat(5_000_000)}`;
+    for (const body of [`<dimension ref="A1:D2"/>`, `<mergeCells><mergeCell ref="A1:B1"/></mergeCells>`]) expect(await rows(sheet(body)), body).toBe(1);
+    for (const body of [`<dimension x:ref="${far}"/>`, `<mergeCells><mergeCell ref="${far}"/></mergeCells>`]) expect(await read(sheet(body))).toBe("tooBig");
+    const format = (code: string) => zipSync({ ...p, "xl/styles.xml": x(`<styleSheet><numFmts><numFmt numFmtId="200" formatCode="${code}"/></numFmts></styleSheet>`) });
+    expect(await rows(format("yyyy-mm-dd;@"))).toBe(1); expect(await read(format(";".repeat(3000)))).toBe("tooBig");
   });
   it("refuses one long text in very many cells", async () => {
     const long = "x".repeat(1900), rows = Array.from({ length: 4000 }, (_, i) => `<row r="${i + 3}">${["A", "B", "C", "D"].map((c) => `<c r="${c}${i + 3}" t="s"><v>0</v></c>`).join("")}</row>`).join("");

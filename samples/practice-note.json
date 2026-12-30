@@ -1,0 +1,90 @@
+{
+ "by": "example",
+ "values": {
+  "date": {
+   "value": "2027-01-05",
+   "quote": "05.01.2027",
+   "sure": true
+  },
+  "ref": {
+   "value": "5103",
+   "quote": "No 5103",
+   "sure": true
+  },
+  "sender": {
+   "value": "Näidis Kile OÜ",
+   "quote": "Näidis Kile OÜ",
+   "sure": true
+  },
+  "fromPlace": {
+   "value": "Maardu",
+   "quote": "Maardu, EE",
+   "sure": true
+  },
+  "fromCountry": {
+   "value": "EE",
+   "quote": "EE",
+   "sure": true
+  },
+  "receiver": {
+   "value": "Pavyzdys Plastikas UAB",
+   "quote": "Pavyzdys Plastikas UAB",
+   "sure": true
+  },
+  "toPlace": {
+   "value": "Kaunas",
+   "quote": "Kaunas, LT",
+   "sure": true
+  },
+  "toCountry": {
+   "value": "LT",
+   "quote": "LT",
+   "sure": true
+  },
+  "material": {
+   "value": "LDPE film",
+   "quote": "LDPE film, pressed in bales",
+   "sure": true
+  },
+  "wasteCode": {
+   "value": "150102",
+   "quote": "15 01 02",
+   "sure": true
+  },
+  "kg": {
+   "value": "18460",
+   "quote": "Net 18 460",
+   "sure": true
+  },
+  "gross": {
+   "value": "33480",
+   "quote": "Full 33 480",
+   "sure": true
+  },
+  "tare": {
+   "value": "15020",
+   "quote": "Empty 15 020",
+   "sure": true
+  },
+  "ticket": {
+   "value": "W-0117",
+   "quote": "weighing ticket W-0117",
+   "sure": true
+  },
+  "carrier": {
+   "value": "Näidis Veod OÜ",
+   "quote": "Näidis Veod OÜ",
+   "sure": true
+  },
+  "truck": {
+   "value": "087 RSN",
+   "quote": "087 RSN",
+   "sure": true
+  },
+  "trailer": {
+   "value": "554 KLM",
+   "quote": "554 KLM",
+   "sure": true
+  }
+ }
+}

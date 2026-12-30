@@ -1,0 +1,12 @@
+# Never leaves this computer
+/.data*
+.env*
+/design
+/docs
+/shots
+/test
+/helper/*.log
+/.next
+/node_modules
+*.backup
+*.backup.part

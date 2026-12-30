@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@import "./parts.css" layer(components);
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff; --color-transparent: transparent; --color-current: currentColor;
+  --color-desk: var(--desk); --color-sheet: var(--sheet); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line); --color-rule: var(--rule);
+  --color-act: var(--act); --color-act-deep: var(--act-deep); --color-tint: var(--tint);
+  --color-ask: var(--ask); --color-ask-ink: var(--ask-ink); --color-ask-line: var(--ask-line);
+  --color-ok: var(--ok); --color-ok-ink: var(--ok-ink); --color-bad: var(--bad); --color-bad-ink: var(--bad-ink);
+  --font-sans: var(--font-text), "Segoe UI", sans-serif;
+  --font-mark: var(--font-narrow), "Arial Narrow", sans-serif;
+}
+
+@layer base {
+  html { background: var(--desk); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-text), "Segoe UI", sans-serif; font-size: 18px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.15; font-weight: 700; }
+  h1 { font-size: clamp(30px, 4.2vw, 42px); letter-spacing: -0.01em; }
+  h2 { font-size: 25px; }
+  h3 { font-size: 20px; }
+  b { font-weight: 650; }
+  p { text-wrap: pretty; }
+  a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
+  button, summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+}

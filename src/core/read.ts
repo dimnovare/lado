@@ -24,6 +24,10 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
+/** All the text of all cells together. One long text can stand in thousands of cells and takes no room in the file. */
+const MAX_TEXT = 16_000_000;
+const tooLong = (sheets: Cell[][][]) => { let n = 0; for (const s of sheets) for (const r of s) { n += r.length; for (const c of r) if (typeof c === "string") n += c.length; if (n > MAX_TEXT) return true; } return false; };
+
 /** Dates are kept as plain text: a load has a day, not a moment in some time zone. No cell of a list of loads is longer than a page. */
 const tidy = (rows: Cell[][]): Cell[][] => rows.map((r) => r.map((c) => (typeof c === "string" && c.length > 2000 ? c.slice(0, 2000) : c instanceof Date ? (Number.isNaN(+c) ? null : c.toISOString().slice(0, 10)) : (c ?? null))));
 
@@ -50,7 +54,9 @@ export async function readTable(name: string, bytes: Uint8Array, words: Dictiona
   }
   const all = await sheets(name, bytes);
   if (typeof all === "string") return all;
-  const tables = all.map((s) => words.findTable(tidy(s))).filter((t) => t !== null);
+  const clean = all.map(tidy);
+  if (tooLong(clean)) return "tooBig";
+  const tables = clean.map((s) => words.findTable(s)).filter((t) => t !== null);
   if (!tables.length) return "noHeadings";
   // A workbook may have several sheets: the one with the most rows is the list of loads.
   const best = tables.sort((a, b) => b.rows.length - a.rows.length)[0];

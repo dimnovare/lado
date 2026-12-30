@@ -48,7 +48,7 @@ The local database lives in `.data` and is not in git. Delete the folder to star
 | Name | What |
 | --- | --- |
 | `LADO_URL` | the public address, `https://lado.diipsolutions.eu` |
-| `DATABASE_URL` | hosted Postgres in Frankfurt; `DATABASE_URL_UNPOOLED` for the table changes |
+| `DATABASE_URL` | hosted Postgres in Frankfurt. The address for table changes follows from it for Neon; another host may need `DATABASE_URL_UNPOOLED` too |
 | `BETTER_AUTH_SECRET` | a long random word; without it nobody can sign in online |
 | `RESEND_API_KEY`, `LADO_MAIL_FROM` | sends the sign-in codes; the address they come from |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the Google button; without them it is not shown |

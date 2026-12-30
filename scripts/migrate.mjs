@@ -2,8 +2,9 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import { direct } from "./direct.mjs";
 
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const url = direct();
 if (!url) console.log("no hosted database, nothing to bring up to date");
 else if (process.env.VERCEL_ENV === "preview") console.log("a preview does not touch the tables of the live version");
 else {

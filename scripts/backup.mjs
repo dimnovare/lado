@@ -8,8 +8,9 @@ import readline from "node:readline";
 import { finished } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
 import pg from "pg";
+import { direct } from "./direct.mjs";
 
-const [what, file] = process.argv.slice(2), word = process.env.LADO_BACKUP_KEY ?? "", url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const [what, file] = process.argv.slice(2), word = process.env.LADO_BACKUP_KEY ?? "", url = direct();
 const stop = (why) => { console.error(why); process.exit(1); };
 if (!["save", "load"].includes(what) || !file) stop("Say what to do: save or load, and the name of the file.");
 if (word.length < 20) stop("LADO_BACKUP_KEY has to be at least 20 characters long.");

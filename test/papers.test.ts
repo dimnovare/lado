@@ -5,7 +5,7 @@ import { byScales, questionsFor, suggest } from "@/core/check";
 import { emptyLoad, type LoadValues } from "@/core/fields";
 import { annexWarning, crossesBorder, extraFor, sidesOf, tonnes } from "@/core/forms";
 import { openMail, tablesIn } from "@/core/mail";
-import { certain, differences, kindOf, likely, type Found } from "@/core/paper";
+import { certain, differences, kindOf, likely, mayShowPrices, type Found } from "@/core/paper";
 import { question, SCHEMA, understand } from "@/core/reader";
 import { apply, offer } from "@/core/rules";
 import { PICTURES, sortOf } from "@/core/sniff";
@@ -37,6 +37,10 @@ describe("somebody who only looks at loads", () => {
     const open = ["cmr.jpg", "annex vii.jpg", "weighing.jpg"].map((x) => ids[x]).sort();
     expect((await listPapers(db, 1, false)).map((p) => p.id).sort()).toEqual(open); expect((await papersOf(db, 1, loadId, false)).map((p) => p.id).sort()).toEqual(open); expect(await papersOf(db, 1, loadId)).toHaveLength(6);
     for (const id of Object.values(ids)) { expect(!!(await getPaper(db, 1, id, false))).toBe(open.includes(id)); expect(await getPaper(db, 2, id, false)).toBeNull(); }
+    // A note or an Annex VII that also shows prices is closed too: the kind is only a guess.
+    for (const [name, words] of [["cmr and invoice.jpg", ""], ["Lisa VII arve.jpg", ""], ["cmr 2.jpg", "Consignment note. Total 1 250,00 EUR"], ["cmr 3.jpg", "Накладная. Счёт на оплату"], ["ticket weighing.jpg", "IBAN EE471000001020145685"]]) { const p = await addPaper(db, 1, { name, type: "image/jpeg", bytes: jpeg(++n) }); await db.update(papers).set({ words }).where(eq(papers.id, p.id)); expect(await getPaper(db, 1, p.id, false), name).toBeNull(); expect(await getPaper(db, 1, p.id)).not.toBeNull(); }
+    expect((await listPapers(db, 1, false)).map((p) => p.id).sort()).toEqual(open); expect((await papersToSettle(db, 1, false))).toHaveLength(0);
+    for (const word of ["Eurotrans", "Europark", "private", "carve"]) expect(mayShowPrices(`CMR ${word}`), word).toBe(false);
     // A paper an invoice was made from stays closed, whatever its name says.
     await db.insert(invoices).values({ companyId: 1, source: "file", way: "in", number: "7", paperId: ids["cmr.jpg"] } as typeof invoices.$inferInsert);
     expect(await getPaper(db, 1, ids["cmr.jpg"], false)).toBeNull(); expect(await getPaper(db, 1, ids["cmr.jpg"])).not.toBeNull();

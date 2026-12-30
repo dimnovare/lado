@@ -4,7 +4,7 @@
 import { inflateRawSync } from "node:zlib";
 import { zipSync } from "fflate";
 
-const MAX_OUT = 48 * 1024 * 1024, MAX_PARTS = 2000, MAX_CELLS = 4_000_000, LAST_ROW = 1_048_576;
+const MAX_OUT = 48 * 1024 * 1024, MAX_PARTS = 2000, MAX_SHEETS = 200, MAX_CELLS = 4_000_000, LAST_ROW = 1_048_576;
 export class TooBig extends Error {}
 
 /** The parts of the file that hold text. Pictures and printer settings are left out. Follows the list at the end of the file, where the true sizes are. */
@@ -40,7 +40,8 @@ function parts(zip: Buffer): Record<string, Uint8Array> {
 }
 
 const column = (letters: string) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-const MARKS = /<(?:[\w.-]+:)?(row|c|v|is|sheet)(?=[\s/>])|(?<=[\s"'])r\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+// The reader forgets every prefix, so x:row and x:r count like row and r. Only xmlns:r is a declaration.
+const MARKS = /<(?:[^\s<>/]+:)?(row|c|v|is|sheet)(?=[\s/>])|(?<=[\s"'])(?!xmlns:)(?:[^\s="'<>/]+:)?r\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
 /** How many cells the reader would have to make for this sheet. Never less than the truth: what is not certain counts as more. */
 function measure(xml: string): { cells: number; sheets: number } {
@@ -65,10 +66,11 @@ export function safeXlsx(bytes: Uint8Array): Buffer {
   let sum = 0, most = 0, sheets = 0;
   for (const part of Object.values(all)) {
     const text = Buffer.from(part.buffer, part.byteOffset, part.byteLength).toString("latin1");
-    if (!text.includes("sheetData")) { sheets += text.includes("sheets") ? measure(text.replace(/\br\s*=/g, "")).sheets : 0; continue; }
-    const { cells } = measure(text); sum += cells; most = Math.max(most, cells);
+    // Only a part with sheetData can hold cells; the list of sheets may stand in any part.
+    const table = text.includes("sheetData"), found = measure(table ? text : text.replace(/\br\s*=/g, "")); sheets += found.sheets;
+    if (table) { sum += found.cells; most = Math.max(most, found.cells); }
   }
   // One sheet may be named many times in the list of sheets, and is then read as many times.
-  if (sum > MAX_CELLS || most * sheets > MAX_CELLS * 5) throw new TooBig();
+  if (sheets > MAX_SHEETS || sum > MAX_CELLS || most * Math.max(sheets, 1) > MAX_CELLS * 5) throw new TooBig();
   return Buffer.from(zipSync(all, { level: 0 }));
 }

@@ -2,6 +2,7 @@
   "name": "lado",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": "22.x" },
   "scripts": {
     "dev": "next dev -p 3500 -H localhost",
     "build": "node scripts/migrate.mjs && next build",

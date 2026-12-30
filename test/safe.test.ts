@@ -44,7 +44,7 @@ describe("the measure of a sheet", () => {
       let row = 0, xml = "<worksheet><sheetData>";
       for (let k = 1 + rnd(4); k > 0; k--) { row += 1 + rnd(3); const cells = Array.from({ length: rnd(4) }, () => c(row)).join(""), n = `${prefix()}row`; xml += (rnd(25) ? "" : c(row)) + `<${n}${attribute(String(row))}>${cells}</${n}>` + (rnd(60) ? "" : "</sheetData><sheetData>"); }
       xml += "</sheetData></worksheet>";
-      let built = 0; try { const { rows } = await parseSheet(xml, parseXml, { sharedStrings: [], styles: [], options: {} }); built = rows.reduce((n: number, r: unknown[]) => n + r.length, 0); } catch { continue; }
+      let built = 0; try { const { rows } = await parseSheet(xml, parseXml, { sharedStrings: [], styles: [], options: {} }); built = rows.length + rows.reduce((n: number, r: unknown[]) => n + r.length, 0); } catch { continue; }
       let mine; try { mine = measure(xml).cells; } catch { refused++; continue; }
       read++; if (mine < built) expect.fail(`${mine} counted, ${built} built: ${xml}`);
     }
@@ -77,6 +77,16 @@ describe("Excel files that try to be too much", () => {
     for (const odd of [`<c r="XFD3"/><row r="3"><c><v>1</v></c></row>`, `<row r="3"><c r="XFD3"/><row><c><v>1</v></c></row></row>`, `<row><c/><c r="XFD9"/></row>`, `<row><c r="A5"/><c r="B6"/></row>`, `</sheetData><sheetData><row r="3"><c r="A3"><v>1</v></c></row>`]) expect(await read(book(HEAD + odd)), odd).toBe("broken");
     // Without a number of its own a row may take it from its first cell, and cells may leave theirs out.
     for (const fine of [`<row><c r="A5"/><c r="B5"><v>1</v></c><c><v>2</v></c></row>`, `<row><c><v>1</v></c><c/><c><v>2</v></c></row>`, `<row r="7"/>`]) expect(typeof (await read(book(HEAD + fine))), fine).toBe("object");
+  });
+  it("refuses many sheets that are nothing but empty rows, and one long sheet linked many times", async () => {
+    const many = (body: string, files: number, names: number) => { const p = parts("", names), old = (f: keyof typeof p) => new TextDecoder().decode(p[f]).replace(/^<\?.*?\?>/, ""); let n = 0;
+      return zipSync({ ...p, "xl/workbook.xml": x(old("xl/workbook.xml").replace(/r:id="rId1"/g, () => `r:id="rId${++n}"`)),
+        "xl/_rels/workbook.xml.rels": x(`<Relationships xmlns="${NS}/package/2006/relationships">${Array.from({ length: names }, (_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${(i % files) + 1}.xml"/>`).join("")}</Relationships>`),
+        ...Object.fromEntries(Array.from({ length: files }, (_, i) => [`xl/worksheets/sheet${i + 1}.xml`, x(`<worksheet>${body}</worksheet>`)])) }, { level: 6 }); };
+    expect(await rows(many(`<sheetData>${HEAD}</sheetData>`, 12, 12))).toBe(1);
+    expect(await read(many(`<sheetData><row r="1048576"/></sheetData>`, 190, 190))).toBe("tooBig"); expect(await read(many(`<sheetData><row r="1048576"/></sheetData>`, 1, 190))).toBe("tooBig");
+    expect(await read(many(`<sheetData>${HEAD}</sheetData>${"<a/>".repeat(1_000_000)}`, 1, 190))).toBe("tooBig");
+    expect(await read(many(`<sheetData>${HEAD}</sheetData><mergeCells>${`<mergeCell ref="A1"/>`.repeat(150_000)}</mergeCells>`, 1, 190))).toBe("tooBig");
   });
   it("refuses one long text in very many cells", async () => {
     const long = "x".repeat(1900), rows = Array.from({ length: 4000 }, (_, i) => `<row r="${i + 3}">${["A", "B", "C", "D"].map((c) => `<c r="${c}${i + 3}" t="s"><v>0</v></c>`).join("")}</row>`).join("");

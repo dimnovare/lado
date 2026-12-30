@@ -47,10 +47,10 @@ function bare(name: string, attribute = false): string {
   return name;
 }
 
-/** How many cells the library would have to make for this part. It is read with the same tokenizer the library has inside, so both see the same marks. Never less than the truth: what is not certain counts as more.
+/** What the library would have to make for this part: every cell, every row up to the last one, also the empty ones, and every merged field. It is read with the same tokenizer the library has inside, so both see the same marks. Never less than the truth: what is not certain counts as more.
  *  Sheets that contradict themselves are refused, because the library then counts on from a place nobody would expect: a cell that names another row than its own, a cell outside a row, a row inside a row, cells twice. No program writes such a file. */
 export function measure(xml: string): { cells: number; sheets: number } {
-  let row = 0, wide = 0, lastRow = 0, lastColumn = 0, made = 0, sheets = 0, table = false;
+  let row = 0, wide = 0, lastRow = 0, lastColumn = 0, made = 0, merged = 0, sheets = 0, table = false;
   // Where the cells of the open row stand. next: it has no number, so it follows the row before it. first: its first cell may still tell.
   let at: number | "first" | "next" | null = null;
   const odd = () => { throw new Error("not a sheet"); };
@@ -60,6 +60,7 @@ export function measure(xml: string): { cells: number; sheets: number } {
   parser.on("openTag", (name, attributes, decode) => {
     const tag = bare(name);
     if (tag === "sheet") sheets++;
+    else if (tag === "mergeCell") merged++;
     else if (tag === "sheetData") { if (table) odd(); table = true; }
     else if (!table) return;
     else if (tag === "v" || tag === "is") { lastRow = Math.max(lastRow, row, 1); lastColumn = Math.max(lastColumn, wide); }
@@ -75,18 +76,18 @@ export function measure(xml: string): { cells: number; sheets: number } {
     }
   });
   parser.write(xml).end();
-  return { cells: made + wide + lastRow * lastColumn, sheets };
+  return { cells: made + wide + row + merged + lastRow * lastColumn, sheets };
 }
 
 /** The same Excel file, unpacked, measured and put together again without packing. */
 export function safeXlsx(bytes: Uint8Array): Buffer {
   const all = parts(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-  let sum = 0, most = 0, sheets = 0;
+  let sum = 0, most = 0, longest = 0, sheets = 0;
   for (const part of Object.values(all)) {
     const found = measure(new TextDecoder().decode(part));
-    sheets += found.sheets; sum += found.cells; most = Math.max(most, found.cells);
+    sheets += found.sheets; sum += found.cells; most = Math.max(most, found.cells); longest = Math.max(longest, part.length);
   }
   // One sheet may be named many times in the list of sheets, and is then read as many times.
-  if (sheets > MAX_SHEETS || sum > MAX_CELLS || most * Math.max(sheets, 1) > MAX_CELLS * 5) throw new TooBig();
+  if (sheets > MAX_SHEETS || sum > MAX_CELLS || most * Math.max(sheets, 1) > MAX_CELLS * 5 || longest * sheets > MAX_OUT * 5) throw new TooBig();
   return Buffer.from(zipSync(all, { level: 0 }));
 }

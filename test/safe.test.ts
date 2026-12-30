@@ -3,6 +3,7 @@ import { deflateRawSync } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readTable } from "@/core/read";
+import { measure } from "@/core/unpack";
 import { direct } from "../scripts/direct.mjs";
 
 describe("the address of the hosted database", () => {
@@ -30,6 +31,27 @@ const read = (b: Uint8Array) => readTable("a.xlsx", b);
 const harmless = (t: Awaited<ReturnType<typeof readTable>>) => t === "tooBig" || t === "broken" || (typeof t !== "string" && t.rows.length <= 2);
 const rows = async (b: Uint8Array) => { const t = await read(b); return typeof t === "string" ? t : t.rows.length; };
 
+describe("the measure of a sheet", () => {
+  /** The library's own reader of one sheet, taken from inside, so that a new version of it that counts differently shows up here. */
+  const inside = async (file: string) => (await import(/* @vite-ignore */ new URL(`../node_modules/read-excel-file/modules/${file}`, import.meta.url).href)).default;
+  it("is never less than what the library builds", async () => {
+    const parseSheet = await inside("xlsx/xml/parseSheet.js"), parseXml = await inside("xml/parseXml.js");
+    let seed = 20261230; const rnd = (n: number) => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) % n, pick = <T,>(a: T[]) => a[rnd(a.length)];
+    const prefix = () => (rnd(12) ? "" : pick(["x:", ":", "xmlns:a:", "à:"])), address = (row: number) => `${pick(["A", "B", "C", "Z", "AB"])}${rnd(9) ? row : row + rnd(4)}`;
+    const attribute = (value: string) => (rnd(3) ? ` ${prefix()}r="${value}"` : ""), c = (row: number): string => { const n = `${prefix()}c`; return `<${n}${attribute(address(row))}${rnd(2) ? "/>" : `>${rnd(12) ? "<v>1</v>" : c(row)}</${n}>`}`; };
+    let read = 0, refused = 0;
+    for (let i = 0; i < 20_000; i++) {
+      let row = 0, xml = "<worksheet><sheetData>";
+      for (let k = 1 + rnd(4); k > 0; k--) { row += 1 + rnd(3); const cells = Array.from({ length: rnd(4) }, () => c(row)).join(""), n = `${prefix()}row`; xml += (rnd(25) ? "" : c(row)) + `<${n}${attribute(String(row))}>${cells}</${n}>` + (rnd(60) ? "" : "</sheetData><sheetData>"); }
+      xml += "</sheetData></worksheet>";
+      let built = 0; try { const { rows } = await parseSheet(xml, parseXml, { sharedStrings: [], styles: [], options: {} }); built = rows.reduce((n: number, r: unknown[]) => n + r.length, 0); } catch { continue; }
+      let mine; try { mine = measure(xml).cells; } catch { refused++; continue; }
+      read++; if (mine < built) expect.fail(`${mine} counted, ${built} built: ${xml}`);
+    }
+    expect(read).toBeGreaterThan(3000); expect(refused).toBeGreaterThan(50);
+  });
+});
+
 describe("Excel files that try to be too much", () => {
   it("reads an honest file", async () => { expect(await rows(book(HEAD))).toBe(1); expect(await rows(book(HEAD, 12))).toBe(1); });
   it("reads a file with an empty painted cell in the last row", async () => expect(await rows(book(`${HEAD}<row r="1048576"><c r="D1048576" s="1"/></row>`))).toBe(1));
@@ -48,6 +70,13 @@ describe("Excel files that try to be too much", () => {
     // Odd prefixes the tokenizer lets through: an empty one, one after xmlns, one with a letter that is not Latin.
     for (const r of [":r", "xmlns:a:r", "à:r", "x:y:r"]) expect(harmless(await read(book(`${HEAD}<row r="900000"><c ${r}="XFD900000"><v>1</v></c></row>`))), r).toBe(true);
     for (const [a, z] of [["<:row", "</:row>"], ["<à:row", "</à:row>"]]) expect(harmless(await read(book(`${HEAD}${a} r="1048576"><c r="XFD1048576"><v>1</v></c>${z}`))), a).toBe(true);
+  });
+  it("refuses a sheet whose cells contradict their row", async () => {
+    const next = (i: number) => `<row r="${i}"><c r="A${i}"/><c r="XFD${i + 1}"/></row>`, wide = `${HEAD}${Array.from({ length: 2000 }, (_, i) => (i % 2 ? `<row r="${i + 3}"><c><v>1</v></c></row>` : next(i + 3))).join("")}`;
+    expect(await read(book(wide))).toBe("broken");
+    for (const odd of [`<c r="XFD3"/><row r="3"><c><v>1</v></c></row>`, `<row r="3"><c r="XFD3"/><row><c><v>1</v></c></row></row>`, `<row><c/><c r="XFD9"/></row>`, `<row><c r="A5"/><c r="B6"/></row>`, `</sheetData><sheetData><row r="3"><c r="A3"><v>1</v></c></row>`]) expect(await read(book(HEAD + odd)), odd).toBe("broken");
+    // Without a number of its own a row may take it from its first cell, and cells may leave theirs out.
+    for (const fine of [`<row><c r="A5"/><c r="B5"><v>1</v></c><c><v>2</v></c></row>`, `<row><c><v>1</v></c><c/><c><v>2</v></c></row>`, `<row r="7"/>`]) expect(typeof (await read(book(HEAD + fine))), fine).toBe("object");
   });
   it("refuses one long text in very many cells", async () => {
     const long = "x".repeat(1900), rows = Array.from({ length: 4000 }, (_, i) => `<row r="${i + 3}">${["A", "B", "C", "D"].map((c) => `<c r="${c}${i + 3}" t="s"><v>0</v></c>`).join("")}</row>`).join("");

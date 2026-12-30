@@ -47,23 +47,31 @@ function bare(name: string, attribute = false): string {
   return name;
 }
 
-/** How many cells the library would have to make for this part. It is read with the same tokenizer the library has inside, so both see the same marks. Never less than the truth: what is not certain counts as more. */
-function measure(xml: string): { cells: number; sheets: number } {
-  let row = 0, wide = 0, made = 0, lastRow = 0, lastColumn = 0, sheets = 0;
+/** How many cells the library would have to make for this part. It is read with the same tokenizer the library has inside, so both see the same marks. Never less than the truth: what is not certain counts as more.
+ *  Sheets that contradict themselves are refused, because the library then counts on from a place nobody would expect: a cell that names another row than its own, a cell outside a row, a row inside a row, cells twice. No program writes such a file. */
+export function measure(xml: string): { cells: number; sheets: number } {
+  let row = 0, wide = 0, lastRow = 0, lastColumn = 0, made = 0, sheets = 0, table = false;
+  // Where the cells of the open row stand. next: it has no number, so it follows the row before it. first: its first cell may still tell.
+  let at: number | "first" | "next" | null = null;
+  const odd = () => { throw new Error("not a sheet"); };
   const parser = new Parser();
   parser.on("error", (e) => { throw e; });
+  parser.on("closeTag", (name) => { if (bare(name) === "row") at = null; });
   parser.on("openTag", (name, attributes, decode) => {
     const tag = bare(name);
     if (tag === "sheet") sheets++;
+    else if (tag === "sheetData") { if (table) odd(); table = true; }
+    else if (!table) return;
     else if (tag === "v" || tag === "is") { lastRow = Math.max(lastRow, row, 1); lastColumn = Math.max(lastColumn, wide); }
     else if (tag === "row" || tag === "c") {
-      if (tag === "row") { made += wide; wide = 0; row++; } else wide++;
+      if ((tag === "row") !== (at === null)) odd();
+      if (tag === "row") { made += wide; wide = 0; row++; at = "first"; } else wide++;
       const own = attributes() || {};
       for (const key in own) own[bare(key, true)] = decode(own[key]);
-      if (!own.r) return;
-      const m = (tag === "row" ? /^()([1-9]\d{0,6})$/ : /^([A-Z]{1,3})([1-9]\d{0,6})$/).exec(own.r);
-      if (!m || Number(m[2]) > LAST_ROW) throw new Error("not a cell of a sheet");
-      row = Math.max(row, Number(m[2])); wide = Math.max(wide, column(m[1]));
+      if (!own.r) { if (tag === "c" && at === "first") at = "next"; return; }
+      const m = (tag === "row" ? /^()([1-9]\d{0,6})$/ : /^([A-Z]{1,3})([1-9]\d{0,6})$/).exec(own.r), n = Number(m?.[2]);
+      if (!m || n > LAST_ROW || (tag === "c" && at !== "first" && at !== n)) return odd();
+      at = n; row = Math.max(row, n); wide = Math.max(wide, column(m[1]));
     }
   });
   parser.write(xml).end();

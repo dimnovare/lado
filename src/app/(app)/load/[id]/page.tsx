@@ -11,7 +11,7 @@ import { routeKnown } from "@/core/registers";
 import { db } from "@/db";
 import { changes } from "@/db/schema";
 import { dealOf, listDeals } from "@/db/money";
-import { getPrefs, papersOf } from "@/db/papers";
+import { getPrefs } from "@/db/papers";
 import { offLoads, slacksOf } from "@/db/slack";
 import { known, listCardQuestions, listCards, listLoads, listOutlets } from "@/db/work";
 import { countryList } from "@/text";
@@ -25,7 +25,7 @@ import { LoadSheet, PutBack } from "@/ui/load-sheet";
 import { OffWeights } from "@/ui/off-weights";
 import { show } from "@/ui/show";
 import { valuesFor } from "@/ui/values";
-import { session } from "@/app/session";
+import { loadPapers, session } from "@/app/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.load.title });
 
@@ -42,7 +42,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
     return <><h1>{t.load.new}</h1><p className="lead mb-7">{t.load.newLead}</p><LoadSheet id={null} lang={lang} values={values} asked={[]} known={names} countries={countryList(lang)} weighed={weighed} /></>;
   }
   const asked = openIn(load);
-  const [papers, cards, outlets, past] = await Promise.all([papersOf(base, company.id, load.id), listCards(base, company.id), listOutlets(base, company.id), base.select().from(changes).where(and(eq(changes.companyId, company.id), eq(changes.loadId, load.id))).orderBy(desc(changes.id)).limit(50)]);
+  const [papers, cards, outlets, past] = await Promise.all([loadPapers(load.id), listCards(base, company.id), listOutlets(base, company.id), base.select().from(changes).where(and(eq(changes.companyId, company.id), eq(changes.loadId, load.id))).orderBy(desc(changes.id)).limit(50)]);
   const off = offLoads([load], await slacksOf(base, company.id));
   const paid = may("approve") && (own.parts.includes("deals") || own.parts.includes("invoices")) ? { deal: dealOf(load, await listDeals(base, company.id)) } : null;
   const questions = asked.length + listCardQuestions([load]).length + papers.filter((p) => !p.settled).length;

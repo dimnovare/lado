@@ -18,8 +18,10 @@ import * as schema from "./schema";
 export const address = () => (process.env.LADO_URL || "http://localhost:3500").replace(/\/$/, "");
 /** On this computer there is nobody to send letters, so the code is shown on the screen. Online this is never true. */
 export const isLocal = () => !process.env.DATABASE_URL && !process.env.VERCEL && /^http:\/\/localhost(:\d+)?$/.test(address());
-export const hasGoogle = () => !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET;
-export const hasLetters = () => isLocal() || !!process.env.RESEND_API_KEY;
+/** A place where people and companies are kept. */
+export const hasPeople = () => isLocal() || !!process.env.DATABASE_URL;
+export const hasGoogle = () => hasPeople() && !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET;
+export const hasLetters = () => isLocal() || (hasPeople() && !!process.env.RESEND_API_KEY);
 
 export function secret(): string {
   if (process.env.BETTER_AUTH_SECRET) return process.env.BETTER_AUTH_SECRET;

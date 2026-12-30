@@ -25,4 +25,4 @@ export async function room(part: Part, right: May) {
   if (!s.prefs.parts.includes(part)) redirect("/settings/parts");
   return s;
 }
-export const book = cache(async () => moneyBook(await db(), (await session()).company.id));
+export const book = cache(async () => { const { company } = await session(); return moneyBook(await db(), company.id); });

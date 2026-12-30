@@ -13,9 +13,9 @@ import { group } from "@/core/totals";
 import { takeFile } from "@/db/door";
 import { open, type Db } from "@/db/open";
 import { listBin, putBack, throwPaper } from "@/db/bin";
-import { addPaper, freePaper, getPaper, getPaperFile, getPrefs, listPapers, papersToSettle, placeWaiting, savePrefs, settlePaper } from "@/db/papers";
+import { addPaper, freePaper, getPaper, getPaperFile, getPrefs, listPapers, papersOf, papersToSettle, placeWaiting, savePrefs, settlePaper } from "@/db/papers";
 import { mayRead, readerInEurope, readerReady, readPaper, readWaiting } from "@/db/reading";
-import { changes, loads, papers, reads } from "@/db/schema";
+import { changes, invoices, loads, papers, reads } from "@/db/schema";
 import { addLoad, finishImport, getImport, listLoads, listRules, removeRule, saveExtra, saveLoad, saveRule, startImport } from "@/db/work";
 
 let db: Db;
@@ -29,6 +29,24 @@ const jpeg = (n = 1) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, 1, 2, 3]);
 const read = (values: Record<string, string>, sure = true): Found => ({ by: "service", values: Object.fromEntries(Object.entries(values).map(([f, value]) => [f, { value, quote: value, sure }])) });
 const add = async (typed: Record<string, string>, company = 1) => { const r = await addLoad(db, company, typed); if ("bad" in r) throw new Error(`cannot add: ${r.bad}`); return r.id; };
 const one = async (id: number, company = 1) => (await listLoads(db, company)).find((l) => l.id === id)!;
+
+describe("somebody who only looks at loads", () => {
+  it("opens notes, Annex VII and weight tickets, but no invoice and nothing that may be one", async () => {
+    const loadId = await add({ ref: "A" }), ids: Record<string, number> = {}; let n = 0;
+    for (const name of ["cmr.jpg", "annex vii.jpg", "weighing.jpg", "invoice.jpg", "счёт 12.jpg", "IMG_2041.jpg"]) { const p = await addPaper(db, 1, { name, type: "image/jpeg", bytes: jpeg(++n) }); ids[name] = p.id; await settlePaper(db, 1, p.id, loadId, {}); }
+    const open = ["cmr.jpg", "annex vii.jpg", "weighing.jpg"].map((x) => ids[x]).sort();
+    expect((await listPapers(db, 1, false)).map((p) => p.id).sort()).toEqual(open); expect((await papersOf(db, 1, loadId, false)).map((p) => p.id).sort()).toEqual(open); expect(await papersOf(db, 1, loadId)).toHaveLength(6);
+    for (const id of Object.values(ids)) { expect(!!(await getPaper(db, 1, id, false))).toBe(open.includes(id)); expect(await getPaper(db, 2, id, false)).toBeNull(); }
+    // A paper an invoice was made from stays closed, whatever its name says.
+    await db.insert(invoices).values({ companyId: 1, source: "file", way: "in", number: "7", paperId: ids["cmr.jpg"] } as typeof invoices.$inferInsert);
+    expect(await getPaper(db, 1, ids["cmr.jpg"], false)).toBeNull(); expect(await getPaper(db, 1, ids["cmr.jpg"])).not.toBeNull();
+  });
+  it("is asked about in one place, so that no page forgets it", () => {
+    const files = (fs.readdirSync("src/app", { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => f.replaceAll("\\", "/"));
+    const direct = files.filter((f) => /import \{[^}]*\b(getPaper|listPapers|papersOf|papersToSettle)\b[^}]*\} from "@\/db\/papers"/.test(fs.readFileSync(`src/app/${f}`, "utf8")));
+    expect(direct.sort()).toEqual(["actions.ts", "session.ts"]);
+  });
+});
 
 describe("what a file is", () => {
   it("is told by its first bytes, not by its name", () => {

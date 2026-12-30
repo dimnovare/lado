@@ -6,6 +6,7 @@ import type { Cell } from "./clean";
 import { MAX_BYTES } from "./limits";
 import { LOADS, type Dictionary, type Table } from "./match";
 import { readPdf } from "./pdf";
+import { safeXlsx, TooBig } from "./unpack";
 
 export type ReadError = "tooBig" | "oldExcel" | "notTable" | "broken" | "noHeadings" | "noRows" | "scan";
 export const MAX_ROWS = 5000;
@@ -23,17 +24,17 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
-/** Dates are kept as plain text: a load has a day, not a moment in some time zone. */
-const tidy = (rows: Cell[][]): Cell[][] => rows.map((r) => r.map((c) => (c instanceof Date ? (Number.isNaN(+c) ? null : c.toISOString().slice(0, 10)) : (c ?? null))));
+/** Dates are kept as plain text: a load has a day, not a moment in some time zone. No cell of a list of loads is longer than a page. */
+const tidy = (rows: Cell[][]): Cell[][] => rows.map((r) => r.map((c) => (typeof c === "string" && c.length > 2000 ? c.slice(0, 2000) : c instanceof Date ? (Number.isNaN(+c) ? null : c.toISOString().slice(0, 10)) : (c ?? null))));
 
 async function sheets(name: string, bytes: Uint8Array): Promise<Cell[][][] | ReadError> {
   const zip = bytes[0] === 0x50 && bytes[1] === 0x4b, old = bytes[0] === 0xd0 && bytes[1] === 0xcf;
   if (old) return "oldExcel";
   if (zip) {
     try {
-      return (await readXlsxFile(Buffer.from(bytes))).map((s) => s.data as Cell[][]);
-    } catch {
-      return "broken";
+      return (await readXlsxFile(safeXlsx(bytes))).map((s) => s.data as Cell[][]);
+    } catch (e) {
+      return e instanceof TooBig ? "tooBig" : "broken";
     }
   }
   if (!/\.(csv|txt|tsv)$/i.test(name)) return "notTable";

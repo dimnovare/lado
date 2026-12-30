@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { book, number, room } from "@/app/ask";
 import { editInvoice, takeBack } from "@/app/money-actions";
-import { session } from "@/app/session";
+import { paperOf, session } from "@/app/session";
 import { partyKey } from "@/core/cards";
 import { lacksForE } from "@/core/einvoice";
 import { HOLES, type Line } from "@/core/invoice";
@@ -14,7 +14,6 @@ import { usualRate } from "@/core/vat";
 import { slackFor } from "@/core/slack";
 import { db } from "@/db";
 import { leftOf, listLog, ownOf, tag, type Invoice, type MoneyBook } from "@/db/money";
-import { getPaper } from "@/db/papers";
 import { parties } from "@/db/schema";
 import { BillPanel } from "@/ui/bill-panel";
 import { Icon } from "@/ui/icons";
@@ -35,7 +34,7 @@ export default async function Page({ params, searchParams }: PageProps<"/money/[
   const [card] = i.party ? await (await db()).select().from(parties).where(and(eq(parties.companyId, s.company.id), eq(parties.key, partyKey(i.party)))) : [];
   if (i.way === "out") { if (!s.may("money")) redirect("/no-right"); return <Sale i={i} b={b} s={s} email={card?.email ?? null} inLang={q.in} />; }
 
-  const { t, lang } = s, x = t.bill, m = t.money, base = await db(), paper = i.paperId ? await getPaper(base, s.company.id, i.paperId) : null, byId = new Map(b.loads.map((l) => [l.id, l]));
+  const { t, lang } = s, x = t.bill, m = t.money, base = await db(), paper = i.paperId ? await paperOf(i.paperId) : null, byId = new Map(b.loads.map((l) => [l.id, l]));
   const stops = i.open.map((f) => ({ tag: tag(f), words: sayFinding(f, lang, i.currency), canAccept: !HOLES.includes(f.key) })), looks = i.findings.filter((f) => !i.open.includes(f)).map((f) => sayFinding(f, lang, i.currency));
   const mail = mailto(card?.email, x.mail.subject(i.number ?? ""), [x.mail.open, "", x.mail.about(i.number ?? ""), ...stops.map((a) => `- ${a.words}`), "", x.mail.close, "", s.company.name]);
   const log = (await listLog(base, s.company.id, 2000)).filter((l) => l.about.includes(i.number ?? `${i.id}`) && l.about.startsWith(i.party ?? "")), paid = i.paid > 0, wait = i.step === "wait";

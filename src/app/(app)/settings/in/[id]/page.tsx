@@ -18,7 +18,8 @@ const inOrder = (columns: Record<string, string>) => { const at = (f: string) =>
 
 const find = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id);
-  return Number.isSafeInteger(id) ? getSource(await db(), (await session()).company.id, id) : null;
+  const { company } = await session();
+  return Number.isSafeInteger(id) ? getSource(await db(), company.id, id) : null;
 };
 export const generateMetadata = async ({ params }: PageProps<"/settings/in/[id]">): Promise<Metadata> => ({ title: (await find(params))?.name });
 

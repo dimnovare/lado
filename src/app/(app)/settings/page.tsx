@@ -6,11 +6,10 @@ import { PARTY_FIELDS, partyKey } from "@/core/cards";
 import { REGISTERS } from "@/core/registers";
 import { db } from "@/db";
 import { listKeys } from "@/db/keys";
-import { listPapers } from "@/db/papers";
 import { listOutlets, listSources } from "@/db/work";
 import { Tabs } from "@/ui/chrome";
 import { Icon, type IconName } from "@/ui/icons";
-import { companyLoads, session } from "@/app/session";
+import { allPapers, companyLoads, session } from "@/app/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.nav.set });
 const ICON: Record<string, IconName> = { file: "file", paste: "paste", sheet: "cloud", program: "program" };
@@ -21,7 +20,7 @@ const Slip = ({ href, icon, name, says, tag, kind }: { href: string; icon: IconN
 
 export default async function Page() {
   const [{ t, lang, company }, loads] = await Promise.all([session(), companyLoads()]), base = await db();
-  const [ways, outlets, keys, papers] = await Promise.all([listSources(base, company.id), listOutlets(base, company.id), listKeys(base, company.id), listPapers(base, company.id)]);
+  const [ways, outlets, keys, papers] = await Promise.all([listSources(base, company.id), listOutlets(base, company.id), listKeys(base, company.id), allPapers()]);
   const byHand = loads.filter((l) => l.importId === null && l.sourceId === null).length;
   const firms = new Set(loads.flatMap((l) => PARTY_FIELDS.flatMap((f) => (l[f] ? [partyKey(l[f])] : [])))).size;
   const live = keys.filter((k) => k.may === "table").length, assist = keys.filter((k) => k.may === "look" || k.may === "help").length, programs = keys.length - live - assist;

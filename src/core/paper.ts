@@ -22,7 +22,7 @@ const KIND_WORDS: [PaperKind, RegExp][] = [
 ];
 /** A guess from the file name and from the words inside. A person or the reader can say better. */
 export function kindOf(...texts: string[]): PaperKind {
-  const s = ` ${texts.join(" ").toLowerCase().replace(/[\s_-]+/g, " ")} `;
+  const s = ` ${texts.join(" ").toLowerCase().replace(/ё/g, "е").replace(/[\s_-]+/g, " ")} `;
   return KIND_WORDS.find(([, w]) => w.test(s))?.[0] ?? "other";
 }
 

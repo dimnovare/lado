@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { can, type May } from "@/core/people";
 import { db } from "@/db";
-import { getPrefs, papersToSettle } from "@/db/papers";
+import { getPaper, getPrefs, listPapers, papersOf, papersToSettle } from "@/db/papers";
 import { adopt, companiesOf, letIn } from "@/db/people";
-import { auth, isLocal } from "@/db/sign-in";
+import { auth, hasPeople, isLocal } from "@/db/sign-in";
 import { listLoads } from "@/db/work";
 import { isLang, LANGS, type Lang } from "@/text";
 
@@ -17,8 +17,8 @@ export const language = cache(async (): Promise<{ lang: Lang; t: (typeof LANGS)[
   return { lang, t: LANGS[lang] };
 });
 
-/** Who is signed in, or null. */
-export const visitor = cache(async () => (await (await auth()).api.getSession({ headers: await headers() }))?.user ?? null);
+/** Who is signed in, or null. Before a database is connected nobody can be, and the front page is still shown. */
+export const visitor = cache(async () => !hasPeople() ? null : (await (await auth()).api.getSession({ headers: await headers() }))?.user ?? null);
 
 /** Who is signed in and which companies let this person in. */
 export const me = cache(async () => {
@@ -43,6 +43,12 @@ export const session = cache(async () => {
   return { lang, t, user, companies, company, prefs, may: (m: May) => can(company.role, m) };
 });
 
-export const companyLoads = cache(async () => listLoads(await db(), (await session()).company.id));
+// First who is asking, then the database: a stranger is sent to the door even while the database is away.
+export const companyLoads = cache(async () => { const { company } = await session(); return listLoads(await db(), company.id); });
+/** Papers, only through these four: a person who may not see money gets no invoice and no paper that may be one. */
+const eyes = async () => { const { company, may } = await session(); return { base: await db(), company: company.id, all: may("approve") }; };
 /** Papers that wait for an answer: which load, or which value is right. */
-export const openPapers = cache(async () => papersToSettle(await db(), (await session()).company.id));
+export const openPapers = cache(async () => { const e = await eyes(); return papersToSettle(e.base, e.company, e.all); });
+export const allPapers = cache(async () => { const e = await eyes(); return listPapers(e.base, e.company, e.all); });
+export const loadPapers = cache(async (loadId: number) => { const e = await eyes(); return papersOf(e.base, e.company, loadId, e.all); });
+export const paperOf = cache(async (id: unknown) => { const n = Number(id), e = await eyes(); return Number.isSafeInteger(n) ? getPaper(e.base, e.company, n, e.all) : null; });

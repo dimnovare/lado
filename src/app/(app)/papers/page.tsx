@@ -3,19 +3,18 @@ import Link from "next/link";
 import { showDate } from "@/core/clean";
 import { db } from "@/db";
 import { listBin } from "@/db/bin";
-import { listPapers } from "@/db/papers";
 import { routeOf } from "@/ui/bits";
 import { BinLink } from "@/ui/bin-button";
 import { GiveFile } from "@/ui/give-file";
 import { show } from "@/ui/show";
-import { companyLoads, session } from "@/app/session";
+import { allPapers, companyLoads, session } from "@/app/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.papers.title });
 const PAGE = 100;
 
 export default async function Page({ searchParams }: PageProps<"/papers">) {
   const [{ t, lang, company, may }, loads, q] = await Promise.all([session(), companyLoads(), searchParams]), x = t.papers;
-  const papers = await listPapers(await db(), company.id), binned = may("loads") ? (await listBin(await db(), company.id, ["paper"])).length : 0, has = new Set(papers.map((p) => p.loadId)), bare = loads.filter((l) => !has.has(l.id));
+  const papers = await allPapers(), binned = may("loads") ? (await listBin(await db(), company.id, ["paper"])).length : 0, has = new Set(papers.map((p) => p.loadId)), bare = loads.filter((l) => !has.has(l.id));
   const without = q.show === "without", most = Math.min(Math.max(Number(q.most) || PAGE, PAGE), 5000), byId = new Map(loads.map((l) => [l.id, l]));
   const tabs = [[false, x.all, papers.length], [true, x.without, bare.length]] as const, size = without ? bare.length : papers.length;
   return (

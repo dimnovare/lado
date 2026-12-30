@@ -30,6 +30,13 @@ const person = async (email, company) => {
   return { ctx, p };
 };
 try {
+  // Online before a database is connected: the front page is there, nobody can sign in, and nothing falls over.
+  { const { DATABASE_URL: _, DATABASE_URL_UNPOOLED: __, ...bare } = env, at = `http://localhost:${PORT + 40}`, early = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT + 40), "-H", "localhost"], { env: { ...bare, VERCEL: "1" }, stdio: "ignore" });
+    try {
+      for (let i = 0; i < 80; i++) { try { if ((await fetch(`${at}/api/health`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 250)); }
+      const get = (p) => fetch(at + p, { redirect: "manual" }), door = await get("/sign-in"), text = await door.text(), all = [(await get("/")).status, (await get("/pricing")).status, door.status, (await get("/today")).status, (await get("/api/health?db=1")).status, (await get("/api/v1/loads")).status];
+      ok(`without a database only the public pages open (${all.join(" ")})`, all.slice(0, 5).join(" ") === "200 200 200 307 503" && all[5] >= 401 && /not open yet|пока закрыт|ещё не открыт/i.test(text) && !/name="email"/.test(text));
+    } finally { early.kill(); } }
   for (let i = 0; ; i++) { try { if ((await fetch(URL_)).ok) break; } catch {} if (i > 80) throw new Error("the server does not answer"); await new Promise((r) => setTimeout(r, 250)); }
   const front = await fetch(URL_), closed = await fetch(`${URL_}/today`, { redirect: "manual" });
   ok("nobody else's page can show LADO inside itself", /frame-ancestors 'self'/.test(front.headers.get("content-security-policy") ?? "") && front.headers.get("x-frame-options") === "SAMEORIGIN");
@@ -59,6 +66,9 @@ try {
   await db.query(`update parties set banks = '["EE471000001020145685"]'::jsonb`); const shown = [], looks = await c.ctx.request.get(`${URL_}/settings/companies`);
   for (const at of seen) if (/EE471000001020145685/.test(await (await c.ctx.request.get(URL_ + at, { maxRedirects: 3 })).text())) shown.push(at);
   ok(`somebody who only looks gets no bank account from any page ${shown.join(", ")}`, looks.status() === 200 && !shown.length && (await db.query("select 1 from parties")).rowCount > 0);
+  // Papers: a note opens for somebody who only looks, an invoice and a photo nobody named do not. Whoever approves opens all three.
+  const got = []; for (const [i, kind] of ["note", "invoice", "other"].entries()) { const { rows: [p] } = await db.query("insert into papers (company_id, load_id, kind, name, type, size, hash, settled) select company_id, id, $1, $1 || '.jpg', 'image/jpeg', 4, $1, true from loads where id = $2 returning id", [kind, load]); await db.query("insert into paper_files (paper_id, bytes) values ($1, $2)", [p.id, Buffer.from([255, 216, 255, i])]); for (const who of [a, c, b]) got.push((await who.ctx.request.get(`${URL_}/paper/${p.id}/file`)).status(), (await who.ctx.request.get(`${URL_}/paper/${p.id}`)).status()); }
+  ok(`papers open only for the right people (${got.join(" ")})`, got.join(" ") === "200 200 200 200 404 404 200 200 404 404 404 404 200 200 404 404 404 404");
   await db.query("update companies set domain = 'example.com', domain_role = 'office' where name = 'Ann OÜ'");
   await a.p.goto(`${URL_}/settings/people`); await awake(a.p); await a.p.getByRole("button", { name: /^(More|Ещё): cat@/ }).click(); await a.p.getByRole("menuitem").last().click(); await a.p.waitForTimeout(400); const sure = a.p.getByRole("button", { name: /remove|take away|yes/i }).last(); if (await sure.count()) await sure.click().catch(() => {}); await a.p.waitForTimeout(800);
   ok("a removed person is noted", (await db.query("select 1 from outs where email = 'cat@example.com'")).rowCount === 1); const again = await c.p.goto(`${URL_}/load/${load}`); ok("a removed person stays outside", again.status() === 404 || /welcome/.test(c.p.url()));
@@ -82,7 +92,7 @@ try {
   ok("an unprepared database is refused", /stopped/.test(run("load", second.href))); execFileSync(process.execPath, ["scripts/migrate.mjs"], { env: { ...env, DATABASE_URL: second.href, DATABASE_URL_UNPOOLED: second.href }, stdio: "pipe" });
   ok("a wrong key opens nothing", /key does not fit/.test(run("load", second.href, "x".repeat(24)))); fs.writeFileSync(`${COPY}2`, Buffer.from(inside.map((x, i) => (i === inside.length >> 1 ? x ^ 1 : x)))); ok("a damaged copy is refused", /stopped/.test(run("load", second.href, KEY, `${COPY}2`)));
   const loaded = run("load", second.href); ok(loaded, /^loaded and compared: \d+ rows/.test(loaded)); ok("a database with data in it is left alone", /not empty/.test(run("load", second.href)));
-  const back = new pg.Client({ connectionString: second.href }); await back.connect(); const kg = (await back.query("select l.kg from loads l join companies c on c.id = l.company_id where c.name = 'Ann OÜ'")).rows[0]?.kg, bytes = (await back.query("select encode(bytes, 'hex') h from paper_files")).rows[0]?.h; const made = (await back.query("insert into loads (company_id, ref) select id, 'new' from companies limit 1 returning id")).rows[0].id; await back.end();
+  const back = new pg.Client({ connectionString: second.href }); await back.connect(); const kg = (await back.query("select l.kg from loads l join companies c on c.id = l.company_id where c.name = 'Ann OÜ'")).rows[0]?.kg, bytes = (await back.query("select encode(bytes, 'hex') h from paper_files order by paper_id desc limit 1")).rows[0]?.h; const made = (await back.query("insert into loads (company_id, ref) select id, 'new' from companies limit 1 returning id")).rows[0].id; await back.end();
   ok("the load, the paper and the next number are right", kg === 22480 && bytes === "ffd8ff" && made > load); for (const f of [COPY, `${COPY}2`]) fs.rmSync(f, { force: true });
 } catch (e) { wrong.push(String(e)); console.log(String(e)); } finally { await browser.close(); await db.end(); server.kill(); fs.rmSync(LETTERS, { force: true }); }
 if (wrong.length) console.log("\nWRONG:\n" + wrong.join("\n"), "\n", log.slice(-1500)); else console.log("\nall fine");

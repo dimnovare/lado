@@ -100,6 +100,7 @@ describe("Excel files that try to be too much", () => {
     for (const body of [`<dimension x:ref="${far}"/>`, `<mergeCells><mergeCell ref="${far}"/></mergeCells>`]) expect(await read(sheet(body))).toBe("tooBig");
     const format = (code: string) => zipSync({ ...p, "xl/styles.xml": x(`<styleSheet><numFmts><numFmt numFmtId="200" formatCode="${code}"/></numFmts></styleSheet>`) });
     expect(await rows(format("yyyy-mm-dd;@"))).toBe(1); expect(await read(format(";".repeat(3000)))).toBe("tooBig");
+    const many = (n: number) => zipSync({ ...p, "xl/styles.xml": x(`<styleSheet><numFmts>${Array.from({ length: n }, (_, i) => `<numFmt numFmtId="${200 + i}" formatCode="${"[".repeat(240)}${i}"/>`).join("")}</numFmts></styleSheet>`) }); expect(await rows(many(400))).toBe(1); expect(await read(many(6000))).toBe("tooBig");
   });
   it("refuses one long text in very many cells", async () => {
     const long = "x".repeat(1900), rows = Array.from({ length: 4000 }, (_, i) => `<row r="${i + 3}">${["A", "B", "C", "D"].map((c) => `<c r="${c}${i + 3}" t="s"><v>0</v></c>`).join("")}</row>`).join("");

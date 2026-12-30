@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { zipSync } from "fflate";
 import { Parser } from "saxen";
 
-const MAX_OUT = 48 * 1024 * 1024, MAX_PARTS = 2000, MAX_SHEETS = 200, MAX_CELLS = 4_000_000, MAX_FORMAT = 2000, LAST_ROW = 1_048_576;
+const MAX_OUT = 48 * 1024 * 1024, MAX_PARTS = 2000, MAX_SHEETS = 200, MAX_CELLS = 4_000_000, MAX_FORMAT = 255, MAX_FORMATS = 5000, LAST_ROW = 1_048_576;
 export class TooBig extends Error {}
 
 /** The parts of the file that hold text. Pictures, printer settings and data of other programs are left out. Follows the list at the end of the file, where the true sizes are. */
@@ -51,7 +51,7 @@ function bare(name: string, attribute = false): string {
  *  Sheets that contradict themselves are refused, because the library then counts on from a place nobody would expect: a cell that names another row than its own, a cell outside a row, a row inside a row, cells twice. No program writes such a file.
  *  Everything else the library reacts to grows only with the file itself; test/safe.test.ts keeps the list. */
 export function measure(xml: string): { cells: number; sheets: number } {
-  let row = 0, wide = 0, lastRow = 0, lastColumn = 0, made = 0, corners = 0, sheets = 0, table = false;
+  let row = 0, wide = 0, lastRow = 0, lastColumn = 0, made = 0, corners = 0, formats = 0, sheets = 0, table = false;
   // Where the cells of the open row stand. next: it has no number, so it follows the row before it. first: its first cell may still tell.
   let at: number | "first" | "next" | null = null;
   const odd = () => { throw new Error("not a sheet"); };
@@ -64,8 +64,8 @@ export function measure(xml: string): { cells: number; sheets: number } {
     const own = () => { const all = attributes() || {}; for (const key in all) all[bare(key, true)] = decode(all[key]); return all; };
     if (tag === "sheet") sheets++;
     else if (tag === "mergeCell" || tag === "dimension") corners += (own().ref ?? "").split(":", MAX_CELLS + 1).length;
-    // Excel itself allows 255 letters. The library cuts a format into its pieces.
-    else if (tag === "numFmt") { if ((own().formatCode ?? "").length > MAX_FORMAT) throw new TooBig(); }
+    // Excel itself allows 255 letters and a few hundred formats. The library looks through a format in time that grows with the square of its length.
+    else if (tag === "numFmt") { if (++formats > MAX_FORMATS || (own().formatCode ?? "").length > MAX_FORMAT) throw new TooBig(); }
     else if (tag === "sheetData") { if (table) odd(); table = true; }
     else if (!table) return;
     else if (tag === "v" || tag === "is") { lastRow = Math.max(lastRow, row, 1); lastColumn = Math.max(lastColumn, wide); }

@@ -15,7 +15,7 @@ const TABS = ["all", "waits", "ready", "sent"] as const;
 const PAGE = 100;
 
 export default async function Page({ searchParams }: PageProps<"/loads">) {
-  const [{ t, lang, prefs }, loads, papers, q] = await Promise.all([session(), companyLoads(), openPapers(), searchParams]);
+  const [{ t, lang, prefs, may }, loads, papers, q] = await Promise.all([session(), companyLoads(), openPapers(), searchParams]);
   if (!loads.length && !papers.length) {
     return (
       <section className="mx-auto max-w-[640px] py-6 md:py-14">
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/loads">) {
 
   return (
     <>
-      {prefs.parts.includes("trucks") && <LoadTabs lang={lang} on="/loads" />}
+      {prefs.parts.includes("trucks") && <LoadTabs lang={lang} on="/loads" papers={may("approve")} />}
       <section className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-4 ${open ? "rounded-[6px] bg-ask px-5 py-5 text-ask-ink md:px-8 md:py-6" : ""}`}>
         <h1>{open ? t.loads.questions(open) : t.loads.allGood}</h1>
         {open > 0 ? <Link href="/check" className="btn">{t.loads.answer}</Link> : <Link href="/send" className="btn">{t.ask.toSend}</Link>}
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: PageProps<"/loads">) {
           {tab !== "all" && <input type="hidden" name="show" value={tab} />}
           <input name="find" defaultValue={typeof q.find === "string" ? q.find : ""} aria-label={t.loads.search} placeholder={t.loads.searchHint} className="field min-w-0 flex-1 sm:w-[310px]" />
           <button className="btn btn-quiet btn-small min-h-[48px]" aria-label={t.loads.search}><Icon name="search" size={20} /></button>
-        </form><More lang={lang} items={[{ icon: "paper", text: t.papers.link, href: "/papers" }, { icon: "file", text: t.loads.download, href: "/table.xlsx" }]} /></div>
+        </form><More lang={lang} items={[may("approve") && { icon: "paper", text: t.papers.link, href: "/papers" }, { icon: "file", text: t.loads.download, href: "/table.xlsx" }]} /></div>
       </div>
 
       {found.length ? <LoadsTable loads={found.slice(0, most)} lang={lang} /> : <p className="sheet mt-4 px-5 py-8">{t.loads.none} <Link href="/loads" className="link">{t.loads.clear}</Link></p>}

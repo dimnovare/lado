@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
       }))} />
       <p className="mt-5 text-soft">{load.registers.length ? t.load.copiesLead : routeKnown(load) ? t.load.noCopies : t.load.noRoute}</p>
       {load.there && load.kg && <section id="there" className="mt-12"><h2>{t.weights.there}</h2>{off.length ? <OffWeights list={off} cards={cards} office={may("loads")} lang={lang} link={false} /> : <p className="mt-2">{t.weights.pair(showKg(load.kg), showKg(load.there))}</p>}</section>}
-      <div className="mt-12">
+      {may("approve") && <div className="mt-12">
         <section id="papers" className="max-w-[820px] scroll-mt-6">
           <h2>{t.papers.inLoad}</h2>
           {papers.length ? (
@@ -72,7 +72,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
           <div className="flex flex-wrap items-start gap-3"><GiveFile lang={lang} small={t.papers.add} load={load.id} />{crossesBorder(load) && <More lang={lang} button={{ icon: "print", text: t.papers.print }} items={(["cmr", "annex"] as const).map((k) => ({ icon: "print", text: t.papers[k], href: `/load/${load.id}/${k}` }))} />}</div>
           {crossesBorder(load) && <p className="soft small mt-2 max-w-[60ch]">{t.papers.printLead}</p>}
         </section>
-      </div>
+      </div>}
       {paid && <LoadPrices id={load.id} lang={lang} kg={load.kg} own={{ buy: load.buy, sell: load.sell, haul: load.haul }} deal={paid.deal && paid.deal.step !== "no" ? { id: paid.deal.id, ref: paid.deal.ref, buy: paid.deal.buy, sell: paid.deal.sell, haul: paid.deal.haul } : null} />}
       {past.length > 0 && (
         <details className="copy mt-12 border-t!">

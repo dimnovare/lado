@@ -26,10 +26,6 @@ export function kindOf(...texts: string[]): PaperKind {
   return KIND_WORDS.find(([, w]) => w.test(s))?.[0] ?? "other";
 }
 
-/** Whether a paper may show prices, whatever it was taken for. A guess of the kind is good enough for a heading, not for deciding who may open it. */
-const PRICES = /invoice|(^|[^\p{L}])arve|rēķin|rekin|fa[ck]tur|rechnung|s[aą]skait|lasku|счет|оплат|цена|стоимост|käibemaks|\biban\b|\bvat\b|\bpvn\b|\bндс\b|€|(^|[^\p{L}])eur([^\p{L}]|$)/u;
-export const mayShowPrices = (...texts: string[]) => PRICES.test(texts.join(" ").toLowerCase().replace(/ё/g, "е").replace(/_/g, " "));
-
 const squash = (s: string) => s.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** Dates are taken out first, so that "2027" in a date is never mistaken for a load number. */
 function tokens(text: string): Set<string> {

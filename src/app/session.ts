@@ -45,10 +45,10 @@ export const session = cache(async () => {
 
 // First who is asking, then the database: a stranger is sent to the door even while the database is away.
 export const companyLoads = cache(async () => { const { company } = await session(); return listLoads(await db(), company.id); });
-/** Papers, only through these four: a person who may not see money gets no invoice and no paper that may be one. */
-const eyes = async () => { const { company, may } = await session(); return { base: await db(), company: company.id, all: may("approve") }; };
+/** Papers, only through these four. Any paper may show a price, and neither its name nor its words can promise that it does not. So they open only for people who also say yes to invoices, never by what is on them. */
+const eyes = async () => { const { company, may } = await session(); return may("approve") ? { base: await db(), company: company.id } : null; };
 /** Papers that wait for an answer: which load, or which value is right. */
-export const openPapers = cache(async () => { const e = await eyes(); return papersToSettle(e.base, e.company, e.all); });
-export const allPapers = cache(async () => { const e = await eyes(); return listPapers(e.base, e.company, e.all); });
-export const loadPapers = cache(async (loadId: number) => { const e = await eyes(); return papersOf(e.base, e.company, loadId, e.all); });
-export const paperOf = cache(async (id: unknown) => { const n = Number(id), e = await eyes(); return Number.isSafeInteger(n) ? getPaper(e.base, e.company, n, e.all) : null; });
+export const openPapers = cache(async () => { const e = await eyes(); return e ? papersToSettle(e.base, e.company) : []; });
+export const allPapers = cache(async () => { const e = await eyes(); return e ? listPapers(e.base, e.company) : []; });
+export const loadPapers = cache(async (loadId: number) => { const e = await eyes(); return e ? papersOf(e.base, e.company, loadId) : []; });
+export const paperOf = cache(async (id: unknown) => { const n = Number(id), e = await eyes(); return e && Number.isSafeInteger(n) ? getPaper(e.base, e.company, n) : null; });

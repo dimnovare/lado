@@ -10,7 +10,8 @@ import { session } from "@/app/session";
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.match.title });
 
 export default async function Page({ params }: PageProps<"/give/[id]">) {
-  const { t, lang, company } = await session(), base = await db();
+  const { t, lang, company, may } = await session(), base = await db();
+  if (!may("loads")) redirect("/no-right");
   const id = Number((await params).id);
   const file = Number.isSafeInteger(id) ? await getImport(base, company.id, id) : null;
   if (!file) notFound();

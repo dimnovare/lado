@@ -37,7 +37,7 @@ export function dictionary<F extends string>(words: Record<F, string[]>, extra: 
       if (names.length >= 2 && s > score) { best = i; score = s; }
     });
     if (best < 0) return null;
-    const width = Math.max(...sheet.slice(best).map((r) => r.length));
+    const width = sheet.slice(best).reduce((most, r) => Math.max(most, r.length), 0);
     const keep = Array.from({ length: width }, (_, i) => i).filter((i) => text(sheet[best][i]) || sheet.slice(best + 1).some((r) => text(r[i]) || r[i] instanceof Date));
     const headers = keep.map((i) => text(sheet[best][i]).replace(/\s+/g, " "));
     const rows = sheet.slice(best + 1).map((r) => keep.map((i) => r[i] ?? null)).filter((r) => r.some((c) => c instanceof Date || text(c)));

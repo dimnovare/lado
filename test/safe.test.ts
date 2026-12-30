@@ -26,6 +26,8 @@ const parts = (rows: string, sheets = 1) => ({
 });
 const book = (rows: string, sheets?: number) => zipSync(parts(rows, sheets), { level: 6 });
 const read = (b: Uint8Array) => readTable("a.xlsx", b);
+/** Refused, or read as the little that it is. */
+const harmless = (t: Awaited<ReturnType<typeof readTable>>) => t === "tooBig" || t === "broken" || (typeof t !== "string" && t.rows.length <= 2);
 const rows = async (b: Uint8Array) => { const t = await read(b); return typeof t === "string" ? t : t.rows.length; };
 
 describe("Excel files that try to be too much", () => {
@@ -37,11 +39,15 @@ describe("Excel files that try to be too much", () => {
   });
   it("refuses it also without numbers, with other quotes and out of the usual order", async () => {
     expect(await read(book(`<row>${`<c><v>1</v></c>`.repeat(9000)}</row>${"<row><c><v>1</v></c></row>".repeat(9000)}`))).toBe("tooBig");
-    expect(await read(book(`${HEAD}<row r='900000'><c t="n"r = 'XFD900000'><v>1</v></c></row>`))).toBe("tooBig");
+    expect(await read(book(`${HEAD}<row r='900000'><c t="n" r='XFD900000'><v>1</v></c></row>`))).toBe("tooBig");
+    expect(harmless(await read(book(`${HEAD}<row r='900000'><c t="n"r = 'XFD900000'><v>1</v></c></row>`)))).toBe(true);
   });
   it("refuses it behind a prefix, which the reader forgets", async () => {
     for (const row of [`<row x:r="1048576"><c x:r="XFD1048576"><v>1</v></c></row>`, `<x:row x:r="1048576"><x:c x:r="XFD1048576"><x:v>1</x:v></x:c></x:row>`]) expect(await read(book(HEAD + row))).toBe("tooBig");
     expect(await read(book(`${HEAD}<row x:r="1000000000"><c><v>1</v></c></row>`))).toBe("broken");
+    // Odd prefixes the tokenizer lets through: an empty one, one after xmlns, one with a letter that is not Latin.
+    for (const r of [":r", "xmlns:a:r", "à:r", "x:y:r"]) expect(harmless(await read(book(`${HEAD}<row r="900000"><c ${r}="XFD900000"><v>1</v></c></row>`))), r).toBe(true);
+    for (const [a, z] of [["<:row", "</:row>"], ["<à:row", "</à:row>"]]) expect(harmless(await read(book(`${HEAD}${a} r="1048576"><c r="XFD1048576"><v>1</v></c>${z}`))), a).toBe(true);
   });
   it("refuses one long text in very many cells", async () => {
     const long = "x".repeat(1900), rows = Array.from({ length: 4000 }, (_, i) => `<row r="${i + 3}">${["A", "B", "C", "D"].map((c) => `<c r="${c}${i + 3}" t="s"><v>0</v></c>`).join("")}</row>`).join("");
@@ -51,7 +57,9 @@ describe("Excel files that try to be too much", () => {
   it("counts the list of sheets wherever it stands", async () => {
     const p = parts(HEAD, 300), hidden = { ...p, "xl/workbook.xml": x(new TextDecoder().decode(p["xl/workbook.xml"]).replace(/^<\?.*?\?>/, "").replace("<sheets>", "<!-- sheetData --><sheets>")) }; expect(await read(zipSync(hidden))).toBe("tooBig"); expect(await read(book(HEAD, 300))).toBe("tooBig");
   });
-  it("refuses an address that is not a cell", async () => { for (const r of ["A1e9", "&#88;FD9", "A99999999", "AAAA1", "A0"]) expect(await read(book(`${HEAD}<row><c r="${r}"><v>1</v></c></row>`))).toBe("broken"); });
+  it("refuses an address that is not a cell", async () => { for (const r of ["A1e9", "A99999999", "AAAA1", "A0"]) expect(await read(book(`${HEAD}<row><c r="${r}"><v>1</v></c></row>`))).toBe("broken"); });
+  it("reads an address written with a code the way the library does", async () => { const at = (r: string) => read(book(`${HEAD}<row><c r="${r}"><v>1</v></c></row>`)); expect(harmless(await at("&#88;FD9"))).toBe(true); expect(await at("&#88;FD1048576")).toBe("tooBig"); });
+  it("reads a very long table without falling over", async () => { const long = await readTable("a.csv", strToU8(`Loading date;Order;Weight kg;Truck\n${"03.12.2026;7;22480;871 QZX\n".repeat(200_000)}`) as Uint8Array); expect(long).toBe("tooBig"); expect(await rows(book(`${HEAD}<row r="900000"><c r="A900000" s="1"/></row>`))).toBe(1); });
   it("refuses one big sheet named many times", async () => { const wide = HEAD + Array.from({ length: 3000 }, (_, i) => `<row r="${i + 3}">${cell(`CV${i + 3}`, "x")}</row>`).join(""); expect(await rows(book(wide))).toBeTypeOf("number"); expect(await read(book(wide, 300))).toBe("tooBig"); });
   it("stops unpacking at the limit, whatever the file says about its size", async () => {
     const small = book(HEAD), name = "xl/media/a.xml", nothing = deflateRawSync(Buffer.alloc(120 * 1024 * 1024), { level: 9 });

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { byScales } from "@/core/check";
 import { FIELD_KEYS, type FieldKey, type LoadValues } from "@/core/fields";
-import { certain, differences, kindOf, mayShowPrices, type Found, type PaperKind } from "@/core/paper";
+import { certain, differences, kindOf, type Found, type PaperKind } from "@/core/paper";
 import type { Part } from "@/core/people";
 import type { Trouble } from "@/core/reader";
 import type { Db } from "./open";
@@ -15,16 +15,11 @@ export type Paper = typeof papers.$inferSelect;
 const mine = (companyId: number, id: number) => and(eq(papers.id, id), eq(papers.companyId, companyId));
 const MAX_WORDS = 20_000;
 
-/** What somebody who only looks at loads may open. An invoice shows prices, and a paper nobody could name may be an invoice, so both stay closed. So does a note with prices or the word invoice on it. */
-const LOOKED_AT: PaperKind[] = ["note", "annex", "ticket"];
-const seen = (db: Db, all: boolean) => (all ? undefined : and(inArray(papers.kind, LOOKED_AT), notExists(db.select({ id: invoices.id }).from(invoices).where(eq(invoices.paperId, papers.id)))));
-const unpriced = (all: boolean, list: Paper[]) => (all ? list : list.filter((p) => !mayShowPrices(p.name, p.words, ...Object.values(p.found?.values ?? {}).map((v) => v.quote ?? ""))));
-
-/** all: false for a person who may not see money. Pages ask through src/app/session.ts, which knows who is asking. */
-export const listPapers = async (db: Db, companyId: number, all = true): Promise<Paper[]> => unpriced(all, await db.select().from(papers).where(and(eq(papers.companyId, companyId), seen(db, all))).orderBy(desc(papers.id)));
-export const papersToSettle = async (db: Db, companyId: number, all = true): Promise<Paper[]> => unpriced(all, await db.select().from(papers).where(and(eq(papers.companyId, companyId), eq(papers.settled, false), seen(db, all))).orderBy(asc(papers.id)));
-export const papersOf = async (db: Db, companyId: number, loadId: number, all = true): Promise<Paper[]> => unpriced(all, await db.select().from(papers).where(and(eq(papers.companyId, companyId), eq(papers.loadId, loadId), seen(db, all))).orderBy(asc(papers.id)));
-export const getPaper = async (db: Db, companyId: number, id: number, all = true): Promise<Paper | null> => unpriced(all, await db.select().from(papers).where(and(mine(companyId, id), seen(db, all))))[0] ?? null;
+// Pages ask through src/app/session.ts, which knows who is asking.
+export const listPapers = (db: Db, companyId: number): Promise<Paper[]> => db.select().from(papers).where(eq(papers.companyId, companyId)).orderBy(desc(papers.id));
+export const papersToSettle = (db: Db, companyId: number): Promise<Paper[]> => db.select().from(papers).where(and(eq(papers.companyId, companyId), eq(papers.settled, false))).orderBy(asc(papers.id));
+export const papersOf = (db: Db, companyId: number, loadId: number): Promise<Paper[]> => db.select().from(papers).where(and(eq(papers.companyId, companyId), eq(papers.loadId, loadId))).orderBy(asc(papers.id));
+export const getPaper = async (db: Db, companyId: number, id: number): Promise<Paper | null> => (await db.select().from(papers).where(mine(companyId, id)))[0] ?? null;
 export const getPaperFile = async (db: Db, companyId: number, id: number): Promise<{ name: string; type: string; bytes: Uint8Array } | null> =>
   (await db.select({ name: papers.name, type: papers.type, bytes: paperFiles.bytes }).from(papers).innerJoin(paperFiles, eq(paperFiles.paperId, papers.id)).where(mine(companyId, id)))[0] ?? null;
 

@@ -3,11 +3,12 @@
 
 import { inflateRawSync } from "node:zlib";
 import { zipSync } from "fflate";
+import { Parser } from "saxen";
 
 const MAX_OUT = 48 * 1024 * 1024, MAX_PARTS = 2000, MAX_SHEETS = 200, MAX_CELLS = 4_000_000, LAST_ROW = 1_048_576;
 export class TooBig extends Error {}
 
-/** The parts of the file that hold text. Pictures and printer settings are left out. Follows the list at the end of the file, where the true sizes are. */
+/** The parts of the file that hold text. Pictures, printer settings and data of other programs are left out. Follows the list at the end of the file, where the true sizes are. */
 function parts(zip: Buffer): Record<string, Uint8Array> {
   let end = zip.length - 22;
   while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) end--;
@@ -28,7 +29,7 @@ function parts(zip: Buffer): Record<string, Uint8Array> {
       if (start === 0xffffffff) start = next();
     }
     at += 46 + nameLength + extraLength + zip.readUInt16LE(at + 32);
-    if (!/\.xml(\.rels)?$/.test(name)) continue;
+    if (!/\.xml(\.rels)?$/.test(name) || /^\/?(customXml|docProps)\//.test(name)) continue;
     if (zip.readUInt32LE(start) !== 0x04034b50) throw new Error("not a part");
     const from = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28), data = zip.subarray(from, from + packed);
     if (how !== 0 && how !== 8) throw new Error("an unknown way of packing");
@@ -40,23 +41,32 @@ function parts(zip: Buffer): Record<string, Uint8Array> {
 }
 
 const column = (letters: string) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-// The reader forgets every prefix, so x:row and x:r count like row and r. Only xmlns:r is a declaration.
-const MARKS = /<(?:[^\s<>/]+:)?(row|c|v|is|sheet)(?=[\s/>])|(?<=[\s"'])(?!xmlns:)(?:[^\s="'<>/]+:)?r\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+/** A name the way the library sees it. It forgets the prefix, and after xmlns only the first colon does not count. Kept step for step the same as createXmlParser of read-excel-file. */
+function bare(name: string, attribute = false): string {
+  for (let i = 0; i < name.length; i++) if (name[i] === ":" && !(attribute && i === 5 && name.startsWith("xmlns"))) return name.slice(i + 1);
+  return name;
+}
 
-/** How many cells the reader would have to make for this sheet. Never less than the truth: what is not certain counts as more. */
+/** How many cells the library would have to make for this part. It is read with the same tokenizer the library has inside, so both see the same marks. Never less than the truth: what is not certain counts as more. */
 function measure(xml: string): { cells: number; sheets: number } {
   let row = 0, wide = 0, made = 0, lastRow = 0, lastColumn = 0, sheets = 0;
-  for (const [, tag, a, b] of xml.matchAll(MARKS)) {
-    if (tag === "row") { made += wide; wide = 0; row++; }
-    else if (tag === "c") wide++;
-    else if (tag === "sheet") sheets++;
-    else if (tag) { lastRow = Math.max(lastRow, row, 1); lastColumn = Math.max(lastColumn, wide); }
-    else {
-      const m = /^([A-Z]{0,3})([1-9]\d{0,6})$/.exec(a ?? b);
+  const parser = new Parser();
+  parser.on("error", (e) => { throw e; });
+  parser.on("openTag", (name, attributes, decode) => {
+    const tag = bare(name);
+    if (tag === "sheet") sheets++;
+    else if (tag === "v" || tag === "is") { lastRow = Math.max(lastRow, row, 1); lastColumn = Math.max(lastColumn, wide); }
+    else if (tag === "row" || tag === "c") {
+      if (tag === "row") { made += wide; wide = 0; row++; } else wide++;
+      const own = attributes() || {};
+      for (const key in own) own[bare(key, true)] = decode(own[key]);
+      if (!own.r) return;
+      const m = (tag === "row" ? /^()([1-9]\d{0,6})$/ : /^([A-Z]{1,3})([1-9]\d{0,6})$/).exec(own.r);
       if (!m || Number(m[2]) > LAST_ROW) throw new Error("not a cell of a sheet");
       row = Math.max(row, Number(m[2])); wide = Math.max(wide, column(m[1]));
     }
-  }
+  });
+  parser.write(xml).end();
   return { cells: made + wide + lastRow * lastColumn, sheets };
 }
 
@@ -65,10 +75,8 @@ export function safeXlsx(bytes: Uint8Array): Buffer {
   const all = parts(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   let sum = 0, most = 0, sheets = 0;
   for (const part of Object.values(all)) {
-    const text = Buffer.from(part.buffer, part.byteOffset, part.byteLength).toString("latin1");
-    // Only a part with sheetData can hold cells; the list of sheets may stand in any part.
-    const table = text.includes("sheetData"), found = measure(table ? text : text.replace(/\br\s*=/g, "")); sheets += found.sheets;
-    if (table) { sum += found.cells; most = Math.max(most, found.cells); }
+    const found = measure(new TextDecoder().decode(part));
+    sheets += found.sheets; sum += found.cells; most = Math.max(most, found.cells);
   }
   // One sheet may be named many times in the list of sheets, and is then read as many times.
   if (sheets > MAX_SHEETS || sum > MAX_CELLS || most * Math.max(sheets, 1) > MAX_CELLS * 5) throw new TooBig();

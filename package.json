@@ -2,7 +2,9 @@
   "name": "lado",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev -p 3500 -H localhost",
     "build": "node scripts/migrate.mjs && next build",
@@ -19,6 +21,7 @@
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.2",
+    "fflate": "^0.8.4",
     "mcp-handler": "^2.6.0",
     "next": "16.5.3",
     "papaparse": "^5.7.2",
@@ -26,8 +29,8 @@
     "postal-mime": "^4.3.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "fflate": "^0.8.4",
     "read-excel-file": "^9.3.34",
+    "saxen": "^12.1.0",
     "unpdf": "^3.1.1",
     "write-excel-file": "^4.1.24",
     "zod": "^4.6.7"

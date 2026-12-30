@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { showDate } from "@/core/clean";
 import { db } from "@/db";
 import { listBin } from "@/db/bin";
@@ -14,6 +15,7 @@ const PAGE = 100;
 
 export default async function Page({ searchParams }: PageProps<"/papers">) {
   const [{ t, lang, company, may }, loads, q] = await Promise.all([session(), companyLoads(), searchParams]), x = t.papers;
+  if (!may("approve")) redirect("/no-right");
   const papers = await allPapers(), binned = may("loads") ? (await listBin(await db(), company.id, ["paper"])).length : 0, has = new Set(papers.map((p) => p.loadId)), bare = loads.filter((l) => !has.has(l.id));
   const without = q.show === "without", most = Math.min(Math.max(Number(q.most) || PAGE, PAGE), 5000), byId = new Map(loads.map((l) => [l.id, l]));
   const tabs = [[false, x.all, papers.length], [true, x.without, bare.length]] as const, size = without ? bare.length : papers.length;

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { listOutlets } from "@/db/work";
 import { OutletForm } from "@/ui/outlet-form";
 import { session } from "@/app/session";
+import { Trail } from "@/ui/trail";
 
 const read = async (params: Promise<{ register: string }>) => { const r = (await params).register.toUpperCase(); return isRegister(r) ? r : null; };
 export const generateMetadata = async ({ params }: PageProps<"/settings/out/[register]">): Promise<Metadata> => ({ title: await read(params) });
@@ -15,9 +16,9 @@ export default async function Page({ params }: PageProps<"/settings/out/[registe
   if (!r) notFound();
   const now = (await listOutlets(await db(), company.id))[r];
   return (
-    <div className="max-w-[900px]">
-      <Link href="/settings" className="link link-tall">{t.set.back}</Link>
-      <h1 className="mt-1.5">{r}</h1>
+    <div>
+      <Trail lang={lang} path={[[t.menu.set, "/settings"], [t.set.tabs.flow, "/settings"]]} here={r} />
+      <h1>{r}</h1>
       <p className="lead">{t.reg.lead[r]}</p>
       <OutletForm key={company.id} register={r} lang={lang} {...now} />
     </div>

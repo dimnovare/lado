@@ -4,6 +4,7 @@ import { stepFor } from "@/core/check";
 import { showDate, showKg } from "@/core/clean";
 import { PACKAGING, pakisReport, pakisYears } from "@/core/pakis";
 import { REGISTERS, type Register } from "@/core/registers";
+import { idsOf } from "@/core/way";
 import { db } from "@/db";
 import { listCards, listOutlets, type Load } from "@/db/work";
 import { routeOf } from "@/ui/bits";
@@ -25,13 +26,13 @@ export default async function Page() {
   const Group = ({ name, items }: { name?: string; items: Load[] }) => items.length > 0 && (
     <div className="mt-5 first:mt-0">
       {name && <h3 className="mb-2">{name}</h3>}
-      <ul className="rows">{items.slice(0, FEW).map((l) => <Row key={l.id} l={l} />)}</ul>
-      {items.length > FEW && <details className="group"><summary className="link link-tall list-none group-open:hidden">{t.send.more(items.length - FEW)}</summary><ul className="rows mt-2">{items.slice(FEW).map((l) => <Row key={l.id} l={l} />)}</ul></details>}
+      <ul data-list={idsOf(items, FEW)} className="rows">{items.slice(0, FEW).map((l) => <Row key={l.id} l={l} />)}</ul>
+      {items.length > FEW && <details className="group"><summary className="link link-tall list-none group-open:hidden">{t.send.more(items.length - FEW)}</summary><ul data-list={idsOf(items, FEW)} className="rows mt-2">{items.slice(FEW).map((l) => <Row key={l.id} l={l} />)}</ul></details>}
     </div>
   );
 
   return (
-    <div className="max-w-[1040px]">
+    <div>
       <h1>{t.send.title(ready)}</h1>
       <p className="lead">{t.send.lead}</p>
       <div className="mt-7 grid gap-3">

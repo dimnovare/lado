@@ -5,6 +5,7 @@ import { Cell, Party, partyGaps, Sign, Tick, Val } from "@/ui/form-cells";
 import { FormFrame } from "@/ui/form-frame";
 import { session } from "@/app/session";
 import { paperData } from "../paper-data";
+import { routeOf } from "@/ui/bits";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.forms.titleAnnex });
 
@@ -19,7 +20,7 @@ export default async function Page({ params }: PageProps<"/load/[id]/annex">) {
     <dl className="mt-0!"><dt>Means of transport:</dt><Val v={first && road ? `Road, ${road}` : ""} need={first} /><dt>Date of transfer:</dt><dd>{first && load.date ? showDate(load.date) : ""}</dd><dt>Signature:</dt><dd /></dl>
   </Cell>;
   return (
-    <FormFrame id={load.id} lang={lang} title={f.titleAnnex} gaps={gaps} extra={extra} keys={["arranger", "basel", "recovery", "transit", "container"]} warn={[...(warn ? [f.warn[warn]] : []), ...(eu ? [f.warn.line] : [])]}>
+    <FormFrame id={load.id} lang={lang} route={routeOf(load, lang)} title={f.titleAnnex} gaps={gaps} extra={extra} keys={["arranger", "basel", "recovery", "transit", "container"]} warn={[...(warn ? [f.warn[warn]] : []), ...(eu ? [f.warn.line] : [])]}>
       <h2 className="f-title">ANNEX VII<br />Information accompanying shipments of waste referred to in Article 4(4) and (5)</h2>
       <div className="form">
         <Cell title="1. Person who arranges the shipment"><Party of={sides.arranger} need /></Cell>

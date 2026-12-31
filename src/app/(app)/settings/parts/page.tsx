@@ -6,5 +6,5 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default async function Page() {
   const { t, lang, prefs, may } = await session();
-  return <div className="max-w-[900px]"><h1>{t.parts.title}</h1><p className="lead">{t.parts.lead}</p><PartsPanel lang={lang} parts={prefs.parts} can={may("company")} /></div>;
+  return <div><h1>{t.parts.title}</h1><p className="lead">{t.parts.lead}</p><PartsPanel lang={lang} parts={prefs.parts} can={may("company")} /></div>;
 }

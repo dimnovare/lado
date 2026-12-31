@@ -75,9 +75,11 @@ async function part(title, portOf, walk, env = {}, who = "Kontroll OÜ") {
         unnamed: [...document.querySelectorAll("a, button, select, input:not([type=hidden])")].filter((e) => e.offsetParent && !(e.textContent.trim() || e.ariaLabel || e.labels?.length || e.getAttribute("aria-labelledby") || e.querySelector("img[alt]")?.alt)).length,
         twice: ids.filter((x, i) => ids.indexOf(x) !== i),
         heads: document.querySelectorAll("h1").length,
+        // The rules of a note are its background: a row that is not filled shows as a blue box.
+        holes: [...document.querySelectorAll("main .note")].filter((n) => { const all = n.getBoundingClientRect(), rows = new Map(); for (const c of n.children) { const b = c.getBoundingClientRect(), y = Math.round(b.top); if (b.width) rows.set(y, Math.max(rows.get(y) ?? 0, b.right)); } return [...rows.values()].some((x) => x < all.right - 3); }).map((n) => n.textContent.slice(0, 30)),
       };
     });
-    ok(`${name}: fits (${r.wide}) ${r.out.join(" ")}, big enough ${JSON.stringify(r.small)}, all named (${r.unnamed}), ids ${JSON.stringify(r.twice)}, one h1 (${r.heads})`, r.wide <= 0 && !r.out.length && !r.small.length && !r.unnamed && !r.twice.length && r.heads === 1);
+    ok(`${name}: fits (${r.wide}) ${r.out.join(" ")}, big enough ${JSON.stringify(r.small)}, all named (${r.unnamed}), ids ${JSON.stringify(r.twice)}, one h1 (${r.heads}), no empty cell ${JSON.stringify(r.holes)}`, !r.holes.length && r.wide <= 0 && !r.out.length && !r.small.length && !r.unnamed && !r.twice.length && r.heads === 1);
   };
 
   /** Signs in with the code LADO shows on this computer, and makes a company or opens the practice one. */
@@ -464,6 +466,46 @@ part("doors", 3600, async ({ URL, ctx, ok, open, awake, page, h1, shot, go, pres
   await page.locator("details.account summary").click(); await press("Sign out"); await page.waitForURL(`${URL}/`); ok("signed out", new globalThis.URL((await ctx.request.get(`${URL}/today`)).url()).pathname === "/sign-in");
 }, {}, null),
 
+part("way", 3604, async ({ URL, ok, open, awake, page, go, fits, shot, russian }) => {
+  const at = (p = page) => { const u = new globalThis.URL(p.url()); return u.pathname + u.search; }, back = (p = page) => p.locator(".trail-back").click(), count = async (p = page) => (await p.locator(".hops span").count()) ? p.locator(".hops span").innerText() : "";
+  const to = async (path, p = page) => { await p.waitForURL((u) => u.pathname + u.search === path); await awake(p); }, crumbs = async (p = page) => (await p.locator(".trail li").allInnerTexts()).map((x) => x.trim()).join(" > ");
+  // From a list on to the next one and back to the same place of the same list.
+  await go("/loads?show=waits"); const ids = await page.locator("main tbody a").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
+  const link = page.locator("main tbody a").nth(9); await link.scrollIntoViewIfNeeded(); await page.evaluate(() => scrollTo(0, 420)); await page.waitForTimeout(200); const y = await page.evaluate(() => scrollY);
+  await link.click(); await to(ids[9]); const all = ids.length; ok("a load knows its place in the list", (await count()) === `10 of ${all}`);
+  ok("the path names the list and the load", (await crumbs()) === `Loads > ${await page.locator("h1").innerText()}`); await shot("way-load");
+  await page.getByRole("link", { name: "Next" }).click(); await to(ids[10]); await page.getByRole("link", { name: "Next" }).click(); await to(ids[11]); ok("two further", (await count()) === `12 of ${all}`);
+  await page.getByRole("link", { name: "Previous" }).click(); await to(ids[10]);
+  await back(); await to("/loads?show=waits"); await page.waitForTimeout(400); const y2 = await page.evaluate(() => scrollY); ok(`back stands in the same place of the same list (${y}, ${y2})`, y > 200 && Math.abs(y - y2) < 3);
+  await page.locator("main tbody a").first().click(); await to(ids[0]); ok("before the first there is nothing", (await page.getByRole("link", { name: "Previous" }).count()) === 0 && (await count()) === `1 of ${all}`);
+  await page.goBack(); await to("/loads?show=waits"); await page.locator("main tbody a").last().click(); await to(ids.at(-1)); ok("after the last there is nothing", (await page.getByRole("link", { name: "Next" }).count()) === 0);
+  // A list longer than the page counts everything it holds.
+  await go("/loads"); await page.locator("main tbody").evaluate((e) => { e.dataset.list = `900,${[...e.querySelectorAll("a")].map((a) => a.pathname.split("/").pop()).join(",")},901,902`; }); const n = await page.locator("main tbody a").count(); await page.locator("main tbody a").nth(1).click(); await page.waitForURL(/load\/\d/); await awake(page); ok("a long list is counted whole", (await count()) === `3 of ${n + 3}`);
+  // Opened by its address there is no list, and back leads to where such pages are.
+  const fresh = await open(); await fresh.goto(URL + ids[3]); await awake(fresh); ok("no list, no next one", (await count(fresh)) === ""); await back(fresh); await to("/loads", fresh); await fresh.close();
+  // Back goes to where somebody was, and past what was only on the way.
+  await go("/send"); await page.locator("details.reg summary").nth(1).click(); const row = page.locator("details.reg[open] ul a").first(); const reg = await row.getAttribute("href"), waits = (await page.locator("details.reg[open] .tag-wait").first().innerText()).match(/\d+/)[0]; await row.click(); await to(reg); ok(`a register counts all its loads (${waits}, ${await count()})`, (await count()) === `1 of ${waits}`); await back(); await to("/send"); ok("back to the registers", true);
+  await go("/loads"); await page.locator("main tbody a").first().click(); await page.waitForURL(/load\/\d/); await awake(page); const asks = at(); await page.getByRole("link", { name: /^Answer/ }).click(); await page.waitForURL(/check/); await awake(page); ok("questions of a load say whose they are", /^Loads > .+ > Questions$/.test(await crumbs())); await fits("questions"); await page.locator("main").getByRole("link", { name: "Skip" }).first().click(); await page.waitForURL(/n=1/); await awake(page); await back(); await to(asks); ok("back past the skipped question", true); await back(); await to("/loads"); ok("and on to the list", true);
+  // The path itself.
+  await go("/papers"); await page.locator("main .rows a").nth(4).click(); await page.waitForURL(/paper\/\d/); await awake(page); ok("a paper stands two pages deep", /^Loads > Papers > .+/.test(await crumbs()) && (await count()).startsWith("5 of")); await shot("way-paper"); const dots = await page.locator(".steps").evaluate((e) => ({ own: e.getBoundingClientRect().right, last: e.lastElementChild.getBoundingClientRect().right, main: document.querySelector(".trail").getBoundingClientRect().right })); ok(`the steps are as wide as the page (${JSON.stringify(dots)})`, Math.abs(dots.last - dots.main) < 2);
+  await page.locator(".trail").getByRole("link", { name: "Papers" }).click(); await to("/papers"); ok("a word of the path opens its page", true);
+  await go("/money"); await page.locator("main .rows a").first().click(); await page.waitForURL(/money\/\d/); await awake(page); ok("an invoice: a path and no tabs", /^Money > To pay > .+/.test(await crumbs()) && (await page.locator(".tabs").count()) === 0); await shot("way-invoice");
+  await go("/deals"); await page.locator("main .rows a").first().click(); await page.waitForURL(/deals\/\d/); await awake(page); ok("a deal", /^Deals > .+/.test(await crumbs()) && / of /.test(await count())); await shot("way-deal");
+  await go("/settings"); await page.getByRole("link", { name: /KOTKAS/ }).first().click(); await page.waitForURL(/settings\/out/); await awake(page); ok("a register", (await crumbs()) === "Settings > Data in and out > KOTKAS"); await shot("way-register"); await back(); await to("/settings");
+  // As wide as the table of loads, and nothing sticks out on a phone.
+  const inner = [ids[2], "/load/new", "/check", "/deals/new", "/money/new", "/money/out/new", "/give/paste", "/give/google", "/settings/programs/help", "/settings/reader", "/settings/folder", "/settings/out/kotkas"];
+  const pages = [...inner, "/today", "/loads", "/trucks", "/papers", "/deals", "/money", "/money/out", "/money/own", "/money/bank", "/money/books", "/stock", "/send", "/give", "/settings", "/settings/start", "/settings/parts", "/settings/companies", "/settings/rules", "/settings/programs", "/settings/people"];
+  await Promise.all([1280, 1280, 1280, 390, 320].map(async (width, i) => {
+    const p = await open(width);
+    for (const path of width === 1280 ? pages.filter((_, k) => k % 3 === i) : inner) {
+      await p.goto(URL + path); await p.waitForFunction(() => !document.querySelector(".greys") && document.querySelector("h1")); if (width !== 1280) { await fits(`${width} ${path}`, p); if (width === 390 && path === "/load/new") await shot("way-phone-new", p); continue; }
+      const gap = await p.evaluate(() => { const m = document.querySelector("main"), end = m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight); return end - Math.max(...[...m.querySelectorAll("*")].filter((e) => { const k = getComputedStyle(e); return !e.closest(".trail, .tabs") && e.offsetWidth && (parseFloat(k.borderRightWidth) || k.backgroundColor !== "rgba(0, 0, 0, 0)"); }).map((e) => e.getBoundingClientRect().right)); });
+      ok(`${path} is as wide as the others (${Math.round(gap)})`, gap < 2); await fits(path, p);
+    }
+  }));
+  const phone = await open(390); await phone.goto(`${URL}/loads`); await awake(phone); await phone.locator("main tbody a").nth(2).click(); await phone.waitForURL(/load\/\d/); await awake(phone); await fits("a load on a phone", phone); await shot("way-phone", phone); ok("one step back on a phone", (await phone.locator(".trail li:visible").allInnerTexts()).join() === "Loads"); await phone.getByRole("link", { name: "Next" }).click(); await phone.waitForFunction(() => /^4 of/.test(document.querySelector(".hops span")?.textContent ?? "")); ok("the next one on a phone", true);
+  await russian(); for (const width of [1024, 760, 390, 320]) { const p = await open(width); await p.goto(`${URL}/papers`); await awake(p); await p.locator("main .rows a").nth(1).click(); await p.waitForURL(/paper\/\d/); await awake(p); await p.locator(".hops").waitFor(); await fits(`${IN} ${width} a paper with its path`, p); await shot(`way-${IN}-${width}`, p); }
+}, {}, ""),
 part("russian-work", 3601, async (tools) => {
   const { page, go, russian } = tools, link = async (at, word) => { await go(at); const href = await page.locator("main a").filter({ hasText: word }).first().getAttribute("href"); return href; };
   const bill = await link("/money", "2027-124"), deal = await link("/deals", "2702"); await russian();

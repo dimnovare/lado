@@ -59,7 +59,7 @@ type Thrown = Kept<UndoRow> & { undo: Promise<(() => Promise<unknown>) | null>; 
 const PAUSE = 500;
 
 /** A list with bins. What is thrown away stays in its place, crossed out, until somebody leaves the page; how many there are stands above the list. */
-export function UndoRows({ lang, items, says = "gone", empty, className = "" }: { lang: Lang; items: UndoRow[]; says?: "papers" | "gone"; empty?: React.ReactNode; className?: string }) {
+export function UndoRows({ lang, items, says = "gone", empty, all, className = "" }: { lang: Lang; items: UndoRow[]; says?: "papers" | "gone"; empty?: React.ReactNode; all?: string; className?: string }) {
   const t = LANGS[lang], [thrown, setThrown] = useState<Thrown[]>([]), [, start] = useTransition(), box = useRef<HTMLDivElement>(null), pressed = useRef(0), held = useRef<{ id: string | number; top: number | null } | null>(null);
   const rows = withThrown(items, thrown), of = (id: string | number) => thrown.find((x) => x.item.id === id), away = thrown.filter((x) => !x.coming);
   const line = (id: string | number) => [...(box.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])].find((e) => e.dataset.row === String(id));
@@ -102,7 +102,7 @@ export function UndoRows({ lang, items, says = "gone", empty, className = "" }: 
     <div ref={box} className={className}>
       <div role="status">{away.length > 0 && <div className="thrown no-print"><b>{t.trash[says](away.length)}</b><button type="button" className="link link-tall" onClick={() => back(away, false)}>{t.trash.undoAll}</button></div>}</div>
       {!rows.length ? empty : (
-        <ul className="rows">
+        <ul data-list={all} className="rows">
           {rows.map((r) => {
             const x = of(r.id), is = !!x && !x.coming;
             return (

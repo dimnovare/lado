@@ -12,7 +12,7 @@ export default async function Page() {
   const { t, lang, company, user, may } = await session(), people = await listPeople(await db(), company.id);
   return (
     <>
-      <div className="max-w-[900px]"><h1>{t.people.title}</h1><p className="lead">{t.people.lead}</p>
+      <div><h1>{t.people.title}</h1><p className="lead">{t.people.lead}</p>
         <PeoplePanel key={company.id} lang={lang} people={people} me={user.id} mine={ownDomain(user.email)} can={may("company")} address={address()} /></div>
     </>
   );

@@ -7,16 +7,17 @@ import { getPrefs } from "@/db/papers";
 import { readerInEurope, readerReady, readsFor } from "@/db/reading";
 import { isWayBack } from "@/core/find";
 import { session } from "@/app/session";
+import { Trail } from "@/ui/trail";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.reader.title });
 
 /** The only page that names the company the papers go to. It is off until someone reads this and agrees. */
 export default async function Page({ searchParams }: PageProps<"/settings/reader">) {
-  const { t, company, may } = await session(), back = isWayBack((await searchParams).back), x = t.reader, prefs = await getPrefs(await db(), company.id), ready = readerReady(), on = prefs.reader && ready;
+  const { t, lang, company, may } = await session(), back = isWayBack((await searchParams).back), x = t.reader, prefs = await getPrefs(await db(), company.id), ready = readerReady(), on = prefs.reader && ready;
   return (
-    <div className="max-w-[860px]">
-      <Link href={back ?? "/settings"} className="link link-tall">{back ? t.reader.toPaper : t.set.back}</Link>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-2"><h1>{x.title}</h1><span className={`tag ${on ? "tag-ok" : "tag-off"}`}>{on ? x.on : ready ? x.off : x.notReady}</span></div>
+    <div>
+      <Trail lang={lang} path={[[t.menu.set, "/settings"], [t.set.tabs.flow, "/settings"]]} here={x.title} up={back ?? undefined} />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><h1>{x.title}</h1><span className={`tag ${on ? "tag-ok" : "tag-off"}`}>{on ? x.on : ready ? x.off : x.notReady}</span></div>
       <p className="lead">{x.lead}</p>
       <dl className="note mt-8">
         {x.points.map(([name, says]) => <div key={name} className="cell cell-6 cell-wide px-5! py-4!"><dt className="text-[20px] font-bold">{name}</dt><dd className="mt-1">{says.replace("{n}", String(readsFor(company)))}</dd></div>)}

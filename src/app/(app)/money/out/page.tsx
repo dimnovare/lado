@@ -11,6 +11,7 @@ import { leftOf, ownOf, toInvoice, type MoneyBook } from "@/db/money";
 import { FindBox, NothingFound } from "@/ui/find-box";
 import { InvoiceRow, Pills } from "@/ui/money-bits";
 import { BuyerLoads, PriceLoads } from "@/ui/sale-panel";
+import { idsOf } from "@/core/way";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.sales.title });
 const PAGE = 100;
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/money/out">) {
       {all.length > 0 && <section className="mt-10"><h2 className="mb-3">{x.written}</h2>
         <div className="list-head mt-0!"><Pills label={x.written} on={show} items={[{ key: "all", name: t.bills.show.all, n: all.length, href: "/money/out" }, { key: "left", name: x.left, n: left.length, href: "/money/out?show=left" }, ...(late.length ? [{ key: "late", name: t.money.late, n: late.length, href: "/money/out?show=late" }] : [])]} /><FindBox lang={lang} name={t.money.find} hint={t.money.findHint} /></div>
         {show !== "all" && <p className="mb-4">{x.left}: <b className="money">{sayMoney(list.reduce((n, i) => n + leftOf(i), 0), lang)}</b></p>}
-        {list.length || !find ? <ul className="rows">{list.slice(0, most).map((i) => <InvoiceRow key={i.id} i={i} lang={lang} />)}</ul> : <NothingFound lang={lang} typed={find} near={nearest(find, all.map((i) => i.party ?? ""))} all="/money/out" />}
+        {list.length || !find ? <ul data-list={idsOf(list, most)} className="rows">{list.slice(0, most).map((i) => <InvoiceRow key={i.id} i={i} lang={lang} />)}</ul> : <NothingFound lang={lang} typed={find} near={nearest(find, all.map((i) => i.party ?? ""))} all="/money/out" />}
         {list.length > most && <p className="mt-5"><Link href={`/money/out?${new URLSearchParams({ show, ...(find && { find }), most: String(most + 200) })}`} scroll={false} className="btn btn-quiet">{t.loads.more}</Link></p>}
       </section>}
     </>

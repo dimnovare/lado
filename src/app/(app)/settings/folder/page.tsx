@@ -4,17 +4,18 @@ import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { session } from "@/app/session";
 import { isLocal } from "@/db/sign-in";
+import { Trail } from "@/ui/trail";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.folder.title });
 
 export default async function Page() {
-  const { t } = await session(), x = t.folder, head = await headers(), host = head.get("host") ?? "localhost:3500";
+  const { t, lang } = await session(), x = t.folder, head = await headers(), host = head.get("host") ?? "localhost:3500";
   const at = `${head.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
   const act = [null, <Link key="k" href="/settings/programs?may=give" className="btn btn-quiet btn-small">{x.makeKey}</Link>, <a key="d" href="/lado-folder.ps1" download className="btn btn-quiet btn-small">{x.download}</a>];
   return (
-    <div className="max-w-[860px]">
-      <Link href="/settings" className="link link-tall">{t.set.back}</Link>
-      <h1 className="mt-1.5">{x.title}</h1>
+    <div>
+      <Trail lang={lang} path={[[t.menu.set, "/settings"], [t.set.tabs.flow, "/settings"]]} here={x.title} />
+      <h1>{x.title}</h1>
       <p className="lead">{x.lead}</p>
       <ol className="rows mt-8">
         {x.steps.map(([name, says], i) => (

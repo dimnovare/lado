@@ -25,6 +25,7 @@ import { PaperFile } from "@/ui/paper-file";
 import { accountPicks, loadPicks, partyNames, today } from "@/ui/picks";
 import { isPaperLang, PAPER_LANGS, SalePaper } from "@/ui/sale-paper";
 import { Print } from "@/ui/sale-panel";
+import { Trail } from "@/ui/trail";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.money.title });
 
@@ -51,8 +52,8 @@ export default async function Page({ params, searchParams }: PageProps<"/money/[
   </>;
   return (
     <>
-      <p className="mb-2"><Link href="/money" className="link link-tall">{t.bills.title}</Link></p>
-      {paper ? <div className="paper-beside"><div className="min-w-0">{text}</div><PaperFile paper={paper} lang={lang} /></div> : <div className="max-w-[720px]">{text}</div>}
+      <Trail lang={lang} path={[[t.menu.money, "/money"], [t.money.tabs.in, "/money"]]} here={[i.party, i.number].filter(Boolean).join(", ") || m.noNumber} />
+      {paper ? <div className="paper-beside"><div className="min-w-0">{text}</div><PaperFile paper={paper} lang={lang} /></div> : text}
       <details id="edit" className="copy mt-10 border-t!" open={wait && i.open.some((f) => HOLES.includes(f.key))}><summary><b className="copy-name flex-1">{x.edit}</b><Icon name="down" size={20} className="turn text-act" /></summary>
         <div className="copy-in"><InvoiceForm way="in" lang={lang} start={toTyped(i)} rate={usualRate(s.company.country, i.date ?? today())} loads={loadPicks(b, i.lines.map((l) => l.loadId))} accounts={await accountPicks(lang)} parties={partyNames(b, "in")} save={editInvoice.bind(null, i.id)} done={`/money/${i.id}`} /></div></details>
       {log.length > 0 && <History log={log} t={t} lang={lang} />}
@@ -89,7 +90,7 @@ function Sale({ i, b, s, email, inLang }: { i: Invoice; b: MoneyBook; s: S; emai
   return (
     <>
       <div className="no-print">
-        <p className="mb-2"><Link href="/money/out" className="link link-tall">{x.title}</Link></p>
+        <Trail lang={lang} path={[[t.menu.money, "/money"], [t.money.tabs.out, "/money/out"]]} here={`${i.party}, ${i.number}`} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><h1>{i.party}, {i.number}</h1><InvoiceTag i={i} lang={lang} /></div>
         {i.creditOf && first && <p className="mt-2">{x.creditOf} <Link className="link" href={`/money/${i.creditOf}`}>{first}</Link></p>}
         {back && <p className="says says-bad mt-4">{x.creditDone} <Link className="link text-bad-ink!" href={`/money/${back.id}`}>{back.number}</Link></p>}

@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/money/books">) 
   const taxed = b.invoices.filter((i) => i.step === "yes" && monthOf(i) === month), ee = company.country === "EE", old = ee && month < "2027-04", box = boxes(taxed, company.country), vat = vatSums(taxed, company.country), money = (v: number) => sayMoney(v, lang), most = Math.min(Math.max(Number(q.most) || PAGE, PAGE), 5000);
   const dueDay = `20.${monthAfter(month).split("-").reverse().join(".")}`, accounts = chart.map((a) => ({ value: a.code, name: `${a.code} ${a[lang]}` })), to = { invoices: "/money?show=wait", rows: "/money/bank", loads: "/money/out", last: `/money/books?month=${open}` } as const;
   return (
-    <div className="max-w-[980px]">
+    <div>
       <h1>{x.title}</h1><p className="lead">{x.lead}</p>
       <div className="mt-6"><Pills label={x.month} on={month} items={[...months].reverse().slice(0, 14).map((m) => ({ key: m, name: monthName(m, lang), href: `/money/books?month=${m}` }))} /></div>
 

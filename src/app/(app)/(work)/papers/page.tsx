@@ -13,6 +13,7 @@ import { Pills } from "@/ui/money-bits";
 import { PaperRows } from "@/ui/paper-rows";
 import { show } from "@/ui/show";
 import { allPapers, companyLoads, session } from "@/app/session";
+import { idsOf } from "@/core/way";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.papers.title });
 const PAGE = 100;
@@ -36,13 +37,13 @@ export default async function Page({ searchParams }: PageProps<"/papers">) {
         </div>
       )}
       {tab !== "without" ? (
-        <PaperRows key={`${tab} ${find}`} lang={lang} empty={nothing} papers={list.slice(0, most).map((p) => {
+        <PaperRows key={`${tab} ${find}`} lang={lang} all={idsOf(list, most)} empty={nothing} papers={list.slice(0, most).map((p) => {
           const l = p.loadId ? byId.get(p.loadId) : null;
           // The paper behind an invoice stays as long as the invoice does.
           return { id: p.id, name: p.name, bin: may("loads") && !billed.has(p.id), row: <Link className="row row-i" href={`/paper/${p.id}`}><Icon name={p.type.startsWith("image/") ? "photo" : "paper"} size={24} /><span className="min-w-0 flex-1 basis-[240px]"><b className="font-semibold">{l ? routeOf(l, lang) : x.noLoad}</b><span className="soft small block break-words">{[t.paper.kinds[p.kind], l?.date && show("date", l.date, lang), l?.ref, p.name].filter(Boolean).join(", ")}</span></span>{!p.settled && <span className="tag tag-wait"><Icon name="wait" size={17} />{l ? x.waiting : x.waits}</span>}</Link> };
         })} />
       ) : !size ? nothing : (
-        <ul className="rows">{without.slice(0, most).map((l) => <li key={l.id}><Link className="row row-i" href={`/load/${l.id}#papers`}><Icon name="loads" size={24} /><span className="min-w-0 flex-1"><b className="font-semibold">{routeOf(l, lang)}</b><span className="soft small block">{[l.date && show("date", l.date, lang), l.ref, l.truck].filter(Boolean).join(", ")}</span></span></Link></li>)}</ul>
+        <ul data-list={idsOf(without, most)} className="rows">{without.slice(0, most).map((l) => <li key={l.id}><Link className="row row-i" href={`/load/${l.id}#papers`}><Icon name="loads" size={24} /><span className="min-w-0 flex-1"><b className="font-semibold">{routeOf(l, lang)}</b><span className="soft small block">{[l.date && show("date", l.date, lang), l.ref, l.truck].filter(Boolean).join(", ")}</span></span></Link></li>)}</ul>
       )}
       {size > most && <p className="mt-5"><Link href={link({ most: String(most + 200) })} scroll={false} className="btn btn-quiet">{t.loads.more}</Link></p>}
     </>

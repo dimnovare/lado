@@ -6,7 +6,7 @@ import { LANGS, type Lang } from "@/text";
 import { Registers, routeOf } from "./bits";
 
 /** A table on a computer, a list of notes on a tablet or a phone. The markup is one and the same. */
-export function LoadsTable({ loads, lang }: { loads: Load[]; lang: Lang }) {
+export function LoadsTable({ loads, lang, all }: { loads: Load[]; lang: Lang; all?: string }) {
   const t = LANGS[lang];
   const Missing = () => <span className="rounded bg-ask px-1.5 font-semibold text-ask-ink">{t.load.missing}</span>;
   return (
@@ -15,7 +15,7 @@ export function LoadsTable({ loads, lang }: { loads: Load[]; lang: Lang }) {
         <thead className="border-b border-line text-[16px] text-soft max-lg:hidden">
           <tr>{[t.field.date, t.loads.route, t.loads.waste, t.field.kg, t.field.truck, t.loads.registers].map((h, i) => <th key={h} scope="col" className={`px-4 py-3 font-semibold first:pl-6 last:pr-6 ${i === 3 ? "text-right" : ""}`}>{h}</th>)}</tr>
         </thead>
-        <tbody className="max-lg:block">
+        <tbody data-list={all} className="max-lg:block">
           {loads.map((l) => {
             const asks = new Set(openIn(l).map((q) => q.field));
             const gap = (f: Parameters<typeof asks.has>[0]) => l[f] === null && asks.has(f);

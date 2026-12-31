@@ -70,7 +70,7 @@ export const en = {
     pakis: { year: (y: number) => `Year ${y}`, file: (y: number) => `Download the file for ${y}`, company: "Handed over by", waste: "Packaging", kg: "Weight, kg", recovery: "Recovered as", noCode: "registry code missing", noRecovery: "choose in settings", open: (n: number) => `${n} load${s(n)} left out: the sender or the weight is not clear yet.`, material: (n: number) => `${n} load${s(n)} left out: PAKIS wants to know which metal or material it was, and the waste code does not say. Add them in PAKIS by hand.`, check: "One line for each company and kind of packaging. Look the file over in PAKIS before you confirm it: a confirmed certificate cannot be corrected with a file.", future: (y: number) => `PAKIS takes this file from 1 January ${y}.`, fix: "Before the file can be made, fill in the yellow places." },
   },
   set: {
-    tabs: { flow: "Data in and out", start: "Where to start", companies: "Companies", rules: "Own rules", programs: "Keys", people: "People", parts: "Parts" }, back: "Back to data in and out",
+    tabs: { flow: "Data in and out", start: "Where to start", companies: "Companies", rules: "Own rules", programs: "Keys", people: "People", parts: "Parts" },
     title: "Where the data comes from and where it goes", lead: "Press any slip to change how it works.", in: "Comes in", out: "Goes out", add: "Add a way in", byHand: "Typed by hand", loads: (n: number) => `${n} load${s(n)}`, companies: (n: number) => `${n} compan${n === 1 ? "y" : "ies"}`,
     kind: { file: "Excel, CSV or PDF file", paste: "Copied cells", sheet: "Google Sheets", program: "Program" }, last: (d: string) => `last ${d}`, never: "nothing yet",
     how: { hand: "You copy the values", button: "By button, after connecting", self: "By itself, after connecting", off: "Not used" } satisfies Record<How, string>, file: "A file once a year", live: "Excel and Google Sheets", liveWhat: "A live table that updates by itself", others: "Other programs", photos: "Photos and scans", folder: "Folder, scales, scanner", papers: (n: number) => `${n} paper${s(n)}`, keys: (n: number) => (n ? `${n} key${s(n)}` : "No keys yet"), on: "On",
@@ -113,6 +113,7 @@ export const en = {
     kg: "kg",
   offline: "Practice version on this computer",
   wait: { page: "The page is on its way…" },
+  trail: { name: "Where you are", ask: "Questions", before: { load: "Previous", paper: "Previous", deals: "Previous", money: "Previous" }, after: { load: "Next", paper: "Next", deals: "Next", money: "Next" }, of: (n: number, all: number) => `${n} of ${all}` },
   find: {
     open: "Search", all: "Search in everything", hint: "Riga, 1042, 412 BKT…", start: "Go to", groups: { start: "Do now", go: "Pages", loads: "Loads", papers: "Papers", firms: "Companies", money: "Invoices", deals: "Deals" }, every: (n: number) => `Show all ${n}`, count: (n: number) => `${n} found`,
     looking: "Looking…", more: "Looking for more…", nothing: (q: string) => `Nothing found for “${q}”`, nothingText: "Try a place, a company, a truck, a number or a date.", mean: (w: string) => `Did you mean “${w}”?`, failed: "LADO did not answer.", clear: "Clear", close: "Close", showAll: "Show all",

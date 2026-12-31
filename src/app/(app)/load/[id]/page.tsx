@@ -26,6 +26,7 @@ import { OffWeights } from "@/ui/off-weights";
 import { show } from "@/ui/show";
 import { valuesFor } from "@/ui/values";
 import { loadPapers, session } from "@/app/session";
+import { Trail } from "@/ui/trail";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.load.title });
 
@@ -39,7 +40,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
   const values = Object.fromEntries(FIELD_KEYS.map((f) => [f, load && load[f] !== null ? (f.endsWith("Country") ? String(load[f]) : show(f, load[f], lang)) : ""])) as Record<FieldKey, string>;
   const base = await db(), prefs = await getPrefs(base, company.id), weighed = weighs(prefs.work, prefs.uses);
   if (!load) {
-    return <><h1>{t.load.new}</h1><p className="lead mb-7">{t.load.newLead}</p><LoadSheet id={null} lang={lang} values={values} asked={[]} known={names} countries={countryList(lang)} weighed={weighed} /></>;
+    return <><Trail lang={lang} path={[[t.menu.loads, "/loads"]]} here={t.load.new} /><h1>{t.load.new}</h1><p className="lead mb-7">{t.load.newLead}</p><LoadSheet id={null} lang={lang} values={values} asked={[]} known={names} countries={countryList(lang)} weighed={weighed} /></>;
   }
   const asked = openIn(load);
   const [papers, cards, outlets, past] = await Promise.all([loadPapers(load.id), listCards(base, company.id), listOutlets(base, company.id), base.select().from(changes).where(and(eq(changes.companyId, company.id), eq(changes.loadId, load.id))).orderBy(desc(changes.id)).limit(50)]);
@@ -50,6 +51,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
   const said = (field: string, v: string | null) => v === null ? t.load.nothing : v === "confirmed" ? t.load.confirmed : field === "there" ? `${showKg(Number(v))} ${t.weights.unit}` : isField(field) ? show(field, isWeight(field) ? Number(v) : v, lang) : v;
   return (
     <>
+      <Trail lang={lang} path={[[t.menu.loads, "/loads"]]} here={routeOf(load, lang)} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div><h1>{routeOf(load, lang)}</h1>{load.date && <p className="mt-1.5 text-[20px] text-soft">{show("date", load.date, lang)}</p>}</div>
       </div>
@@ -65,7 +67,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
       {(load.registers.length > 0 || !routeKnown(load) || questions > 0 || !load.date) && <p className="mt-5 text-soft">{load.registers.length ? t.load.copiesLead : routeKnown(load) ? t.load.noCopies : t.load.noRoute}</p>}
       {load.there && load.kg && <section id="there" className="mt-12"><h2>{t.weights.there}</h2>{off.length ? <OffWeights list={off} cards={cards} office={may("loads")} lang={lang} link={false} /> : <p className="mt-2">{t.weights.pair(showKg(load.kg), showKg(load.there))}</p>}</section>}
       {may("approve") && <div className="mt-12">
-        <section id="papers" className="max-w-[820px] scroll-mt-6">
+        <section id="papers" className="scroll-mt-6">
           <h2>{t.papers.inLoad}</h2>
           {papers.length ? (
             <ul className="rows mt-4 mb-4">
@@ -80,7 +82,7 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
       {past.length > 0 && (
         <details className="copy mt-12 border-t!">
           <summary><b className="copy-name flex-1">{t.load.history}</b><span className="soft">{past.length}</span><Icon name="down" size={20} className="turn text-act" /></summary>
-          <ul className="copy-in max-w-[860px] divide-y divide-line">
+          <ul className="copy-in divide-y divide-line">
             {past.map((c, i) => <li key={c.id} className="flex flex-wrap gap-x-4 py-2"><span className="w-[110px] text-soft">{c.createdAt.slice(0, 10).split("-").reverse().join(".")}</span><span><b className="font-semibold">{isField(c.field) ? t.field[c.field] : c.field === "there" ? t.weights.there : c.field}</b>: {t.ask.fromTo(said(c.field, c.before), said(c.field, c.after))}{(c.who || t.by[c.by]) && <span className="soft break-words">, {[t.by[c.by], c.who].filter(Boolean).join(", ")}</span>}{may("loads") && isField(c.field) && c.after !== "confirmed" && String(load[c.field] ?? "") === (c.after ?? "") && past.findIndex((o) => o.field === c.field) === i && <PutBack id={load.id} field={c.field} raw={c.before ?? ""} what={t.field[c.field]} lang={lang} />}</span></li>)}
           </ul>
         </details>

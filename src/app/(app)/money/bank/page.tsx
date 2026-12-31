@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: PageProps<"/money/bank">) {
   const accounts = (r: Row) => chart.filter((a) => a.code !== "1020" && !["1200", "2010"].includes(a.code) && (a.kind !== "income" || r.amount > 0)).sort((a, c) => Number(c.kind === (r.amount > 0 ? "income" : "cost")) - Number(a.kind === (r.amount > 0 ? "income" : "cost"))).map((a) => ({ value: `a${a.code}`, name: a.code === "1290" || a.code === "2090" ? x.ahead : a[lang] }));
   const Head = ({ r }: { r: Row }) => <div className="flex flex-wrap items-baseline justify-between gap-x-5"><span className="min-w-0 flex-1 basis-[240px]"><b className="break-words">{r.party ?? r.text}</b><span className="soft small block break-words">{[day(r.date), r.party && r.text, r.reference].filter(Boolean).join(", ")}</span></span><span className={`money ${r.amount > 0 ? "text-ok-ink" : ""}`}>{r.amount > 0 && "+"}{sayMoney(r.amount, lang, r.currency)}</span></div>;
   return (
-    <div className="max-w-[900px]">
+    <div>
       <h1>{x.title}</h1><p className="lead">{x.lead}</p>
       <section className="mt-9"><h2 className="mb-3">{x.payTitle}</h2>
         <PayPanel lang={lang} day={today()} hasIban={!!cleanIban(ownOf(b.company).iban)} list={pay.map((i) => ({ id: i.id, party: i.party ?? "", about: [i.number, i.due && `${t.money.dueShort} ${day(i.due)}`].filter(Boolean).join(", "), left: leftOf(i), good: !!i.party && !!cleanIban(i.iban), late: i.late }))} />

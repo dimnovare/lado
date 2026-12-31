@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { LANGS } from "@/text";
 import { useLang } from "./moving";
+import { isInner } from "@/core/way";
 
 // While a page is being fetched its place is held by grey shapes of the same size, so nothing jumps when it comes.
 const B = ({ w, h = 18, className = "" }: { w: number | string; h?: number; className?: string }) => <span className={`grey ${className}`} style={{ width: w, height: h }} />;
@@ -25,6 +26,6 @@ const shapeOf = (at: string): keyof typeof SHAPES =>
   at === "/today" ? "today" : at === "/loads" ? "table" : at === "/trucks" ? "lanes" : at === "/settings" ? "flow" : /^\/paper\/|^\/money\/\d|^\/check/.test(at) ? "paper" : /^\/load\/|\/new$|^\/deals\/\d|^\/settings\/(in|out|start)|\/own$/.test(at) ? "form" : "list";
 
 export default function Grey() {
-  const Shape = SHAPES[shapeOf(usePathname())];
-  return <div className="greys"><p role="status" className="sr-only">{LANGS[useLang()].wait.page}</p><div aria-hidden="true"><Shape /></div></div>;
+  const at = usePathname(), Shape = SHAPES[shapeOf(at)];
+  return <div className="greys"><p role="status" className="sr-only">{LANGS[useLang()].wait.page}</p><div aria-hidden="true">{isInner(at) && <div className="trail"><B w="min(260px, 60%)" /></div>}<Shape /></div></div>;
 }

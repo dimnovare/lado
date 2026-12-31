@@ -22,14 +22,18 @@ export default async function Page() {
   ]);
   const used = ways.filter((w) => w.lastAt);
   return (
-    <div className="max-w-[900px]">
+    <div>
       <h1>{t.give.title}</h1>
       <p className="lead">{t.give.lead}</p>
-      <GiveFile lang={lang} />
-      <h2 className="mt-9 mb-3.5">{t.give.other}</h2>
-      <ul className="ways">
-        {WAYS.map(([key, icon, href]) => <li key={key}><Link className="slip" href={href}><Icon name={icon} size={24} /><span><b>{t.give.ways[key][0]}</b><small>{t.give.ways[key][1]}</small></span></Link></li>)}
-      </ul>
+      <div className="give">
+        <GiveFile lang={lang} />
+        <section>
+          <h2 className="mb-3.5">{t.give.other}</h2>
+          <ul className="ways">
+            {WAYS.map(([key, icon, href]) => <li key={key}><Link className="slip" href={href}><Icon name={icon} size={24} /><span><b>{t.give.ways[key][0]}</b><small>{t.give.ways[key][1]}</small></span></Link></li>)}
+          </ul>
+        </section>
+      </div>
       <p className="mt-5 flex flex-wrap items-center gap-x-5">{t.give.practice} <PracticeButton kind="excel" label={t.give.practiceKinds.excel} className="link link-tall" /><PracticeButton kind="pdf" label={t.give.practiceKinds.pdf} className="link link-tall" /><PracticeButton kind="paper" label={t.give.practiceKinds.paper} className="link link-tall" /></p>
       <p className="mt-1 flex flex-wrap items-center gap-x-3">{t.give.start} <Link href="/settings/start" className="link link-tall">{t.give.startGo}</Link></p>
       {used.length + open.length > 0 && (

@@ -81,6 +81,14 @@
 @media (max-width: 400px) { .menu a { font-size: 13px; } }
 
 /* ---------- pages inside Settings ---------- */
+/* The path to a page that stands inside another one. It takes the place and the height of the tabs. */
+.trail { display: flex; align-items: center; gap: 0 20px; min-height: 49px; margin: 0 0 32px; border-bottom: 1px solid var(--line); }
+.trail a, .trail i { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; font-style: normal; color: var(--act); text-decoration: none; } .trail a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.trail > .trail-back { justify-content: center; flex: none; width: 44px; margin: 0 -28px 0 -14px; }
+.trail ol { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; } .trail li { display: flex; flex: none; align-items: center; gap: 8px; white-space: nowrap; } .trail li > svg { color: var(--soft); }
+.trail li:last-child { flex: 0 1 auto; min-width: 0; color: var(--soft); } .trail li:last-child > span { overflow: hidden; text-overflow: ellipsis; }
+.hops { display: flex; flex: none; align-items: center; gap: 18px; color: var(--soft); font-variant-numeric: tabular-nums; } .hops b { font-weight: inherit; } .hops i { color: var(--soft); opacity: .5; }
+@media (max-width: 759px) { .trail { margin-bottom: 24px; } .trail li:not(.is-up), .trail li > svg, .hops b { display: none; } .hops { gap: 2px; margin-right: -12px; } .hops a, .hops i { justify-content: center; min-width: 44px; } }
 .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 28px; margin: 0 0 32px; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
 .tabs a { display: flex; align-items: center; min-height: 48px; margin-bottom: -1px; border-bottom: 3px solid transparent; font-weight: 600; color: var(--soft); text-decoration: none; transition: color .15s; }
 @media (max-width: 759px) { .tabs { gap: 4px 16px; } .tabs a { font-size: 17px; } }
@@ -257,6 +265,9 @@ a.slip:hover { border-color: var(--act); color: var(--ink); }
 .choice-go { grid-template-columns: 28px minmax(0, 1fr); align-items: center; min-height: 72px; color: var(--ink); text-decoration: none; } .choice-go > svg { color: var(--act); } .choice-go:hover { border-color: var(--act); color: var(--ink); } .choice-go.is-first { border-color: var(--act); background: var(--tint); } .choice-go.is-off { opacity: .7; cursor: default; }
 .ways { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .drop { display: grid; justify-items: center; gap: 14px; padding: 44px 24px; border: 2px dashed var(--rule); border-radius: var(--r-big); background: var(--sheet); text-align: center; transition: border-color .15s, background-color .15s; }
+/* On a computer the other ways stand beside the files; what LADO took lies under both, so the place for files keeps its size. */
+.give { margin-top: 28px; } .give > section { margin-top: 36px; }
+@media (min-width: 960px) { .give { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 32px; } .give-files { display: contents; } .give-files > .drop { align-content: center; } .give-files > :not(.drop) { grid-column: 1 / -1; } .give > section { grid-area: 1 / 2; margin-top: 0; } .give .ways { grid-template-columns: 1fr; } }
 .drop.is-over { border-color: var(--act); background: var(--tint); }
 .drop > p { margin: 0; }
 .reg { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-big); overflow: hidden; }
@@ -305,12 +316,12 @@ a.row:hover { background: var(--near); color: var(--ink); }
 /* While LADO reads, a light goes over the paper. */
 .paper.is-read { position: relative; } .paper.is-read::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(42 71 163 / .2) 85%, var(--act) 99%, transparent) 0 0 / 100% 26% no-repeat; pointer-events: none; animation: reads 2.4s ease-in-out infinite; } @keyframes reads { from { background-position: 0 -40%; } to { background-position: 0 140%; } }
 /* Where a thing is on its way: done, now, still to come. */
-.steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 0 32px; padding: 0; list-style: none; }
-.steps > li { position: relative; display: flex; align-items: center; gap: 12px; color: var(--soft); line-height: 1.2; } .steps > li:not(:last-child)::after { content: ""; flex: 1; min-width: 14px; margin-right: 14px; border-top: 2px solid var(--line); }
+.steps { display: flex; margin: 0 0 32px; padding: 0; list-style: none; }
+.steps > li { position: relative; display: flex; align-items: center; gap: 12px; color: var(--soft); line-height: 1.2; } .steps > li:not(:last-child) { flex: 1 1 auto; } .steps > li:not(:last-child)::after { content: ""; flex: 1; min-width: 14px; margin-right: 14px; border-top: 2px solid var(--line); }
 .steps i { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; background: var(--sheet); font-style: normal; font-size: 16px; font-weight: 700; }
 .steps [aria-current] { color: var(--ink); font-weight: 650; } .steps [aria-current] i { border-color: var(--act); background: var(--act); color: #fff; }
 .steps .is-done i { border-color: var(--ok-ink); background: var(--ok); color: var(--ok-ink); } .steps > .is-done::after { border-color: var(--ok-ink) !important; }
-@media (max-width: 759px) { .steps { margin-bottom: 24px; } .steps > li { flex-direction: column; gap: 6px; font-size: 15px; text-align: center; } .steps > li:not(:last-child)::after { position: absolute; top: 16px; left: calc(50% + 23px); width: calc(100% - 46px); margin: 0; min-width: 0; } .steps > li > span { padding: 0 3px; } }
+@media (max-width: 759px) { .steps { margin-bottom: 24px; } .steps > li:nth-child(n) { flex: 1 1 0; min-width: 0; } .steps > li { flex-direction: column; gap: 6px; font-size: 15px; text-align: center; } .steps > li:not(:last-child)::after { position: absolute; top: 16px; left: calc(50% + 23px); width: calc(100% - 46px); margin: 0; min-width: 0; } .steps > li > span { padding: 0 3px; } }
 .paper-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); } .paper-end > :last-child { margin-left: auto; color: var(--soft); text-decoration: none; } .paper-end > :last-child:hover { color: var(--bad-ink); }
 .paper-beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 @media (min-width: 960px) { .paper-beside > .paper { position: sticky; top: 16px; } }

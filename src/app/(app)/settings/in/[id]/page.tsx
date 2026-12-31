@@ -12,6 +12,7 @@ import { shownSame } from "@/ui/show";
 import { Trash } from "@/ui/trash";
 import { WayForm } from "@/ui/way-form";
 import { session } from "@/app/session";
+import { Trail } from "@/ui/trail";
 
 /** In the order of the main table; what is not used comes last. */
 const inOrder = (columns: Record<string, string>) => { const at = (f: string) => { const i = (FIELD_KEYS as readonly string[]).indexOf(f); return i < 0 ? 99 : i; }; return Object.fromEntries(Object.entries(columns).sort((a, b) => at(a[1]) - at(b[1]))); };
@@ -27,9 +28,9 @@ export default async function Page({ params }: PageProps<"/settings/in/[id]">) {
   const { t, lang, may } = await session(), way = await find(params);
   if (!way) notFound();
   return (
-    <div className="max-w-[900px]">
-      <Link href="/settings" className="link link-tall">{t.set.back}</Link>
-      <div className="mt-1.5 flex flex-wrap items-start justify-between gap-4"><h1 className="min-w-0 flex-1 break-words">{way.name}</h1>{way.kind !== "program" && may("company") && <Trash lang={lang} name={way.name} label={t.way.forget} sure={t.way.forgetSure} yes={t.way.forgetYes} go={forgetWay.bind(null, way.id)} />}</div>
+    <div>
+      <Trail lang={lang} path={[[t.menu.set, "/settings"], [t.set.tabs.flow, "/settings"]]} here={way.name} />
+      <div className="flex flex-wrap items-start justify-between gap-4"><h1 className="min-w-0 flex-1 break-words">{way.name}</h1>{way.kind !== "program" && may("company") && <Trash lang={lang} name={way.name} label={t.way.forget} sure={t.way.forgetSure} yes={t.way.forgetYes} go={forgetWay.bind(null, way.id)} />}</div>
       <p className="lead">{way.lastAt ? t.way.lead(t.set.kind[way.kind], showDate(way.lastAt.slice(0, 10)), way.added, way.known) : `${t.set.kind[way.kind]}. ${t.way.empty}`}</p>
       <div className="mt-5">
         {way.kind === "sheet" ? <FetchAgain id={way.id} lang={lang} /> : <Link href={way.kind === "program" ? "/settings/programs/help" : way.kind === "paste" ? "/give/paste" : "/give"} className="btn">{way.kind === "program" ? t.way.help : way.kind === "paste" ? t.way.paste : t.way.give}</Link>}

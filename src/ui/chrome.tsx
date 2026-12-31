@@ -12,6 +12,7 @@ import { Icon } from "./icons";
 import { Slides, useAt } from "./moving";
 import { PAGE, pagesOf, SETTINGS, type Page } from "./pages";
 import { useShut } from "./shut";
+import { isInner } from "@/core/way";
 
 /** On a computer the pages stand in the header. On a phone five of them stand under the thumb and the rest behind the last one. */
 export function Menu({ lang, open, parts, money }: { lang: Lang; open: number; parts: Part[]; money: boolean }) {
@@ -31,9 +32,8 @@ export function Menu({ lang, open, parts, money }: { lang: Lang; open: number; p
 }
 
 export function Tabs({ lang }: { lang: Lang }) {
-  const at = useAt(), t = LANGS[lang];
-  // A page that opens from the drawing has its own way back.
-  if (/^\/settings\/(in|out|reader|folder|programs\/help)/.test(at)) return null;
+  const at = useAt(), here = usePathname(), t = LANGS[lang];
+  if (isInner(here)) return null;
   const on = SETTINGS.find(([href]) => href !== "/settings" && at.startsWith(href))?.[0] ?? "/settings";
   return <SubNav label={t.menu.set} items={SETTINGS.map(([href, key]) => [href, t.set.tabs[key]])} on={on} />;
 }

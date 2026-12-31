@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Children, createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { Lang } from "@/text";
+import { keepList } from "./trail";
 
 /** The language of the signed-in part, for the few pieces that stand there before the server has answered. */
 const Tongue = createContext<Lang>("en");
@@ -28,6 +29,7 @@ function Line() {
     const click = (e: MouseEvent) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
       if (!a || !e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.origin !== location.origin) return;
+      keepList(a);
       if (a.pathname + a.search !== location.pathname + location.search) tell(a.pathname + a.search);
     };
     window.addEventListener("click", click);

@@ -73,7 +73,7 @@ export function GiveFile({ lang, what = "loads", small, load }: { lang: Lang; wh
   );
   if (small) return <div><button type="button" disabled={busy} onClick={() => input.current?.click()} className={load ? "btn btn-quiet" : "btn"}>{busy ? reading : small}</button>{pick}{says}{list}</div>;
   return (
-    <div className="mt-7">
+    <div className="give-files">
       <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }} className={`drop ${over ? "is-over" : ""}`}>
         <Icon name="give" size={40} className="text-act" />
         <p className="text-[24px] leading-tight font-[650] max-md:hidden">{t.drop}</p>

@@ -39,7 +39,7 @@ export function InvoiceForm({ way, lang, start: first, rate, loads, accounts, pa
           {way === "in" && h("number", f.number, "cell-4 cell-half")}
           {h("date", f.date, "cell-4 cell-half", { type: "date" })}{h("due", f.due, "cell-4 cell-half", { type: "date" })}
           {h("code", f.code, "cell-4 cell-half")}{h("vatNo", f.vatNo, "cell-4 cell-half")}
-          {way === "in" ? <>{h("reference", f.reference, "cell-4", { inputMode: "numeric" })}{h("iban", f.iban, "cell-12")}</> : <>{cell("country", f.country, "cell-4", (p) => <select {...p} value={v.head.country} onChange={(e) => head("country", e.target.value)}><option value="" />{COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}</select>)}{h("address", f.address, "cell-12")}</>}
+          {way === "in" ? <>{h("reference", f.reference, "cell-4 cell-half", { inputMode: "numeric" })}{h("iban", f.iban, "cell-12")}</> : <>{cell("country", f.country, "cell-8", (p) => <select {...p} value={v.head.country} onChange={(e) => head("country", e.target.value)}><option value="" />{COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}</select>)}{h("address", f.address, "cell-12")}</>}
         </div>
         <datalist id="i-parties">{parties.map((p) => <option key={p} value={p} />)}</datalist>
       </fieldset>

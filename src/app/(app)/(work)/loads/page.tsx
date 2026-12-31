@@ -10,6 +10,7 @@ import { LoadsTable } from "@/ui/loads-table";
 import { Pills } from "@/ui/money-bits";
 import { PracticeButton } from "@/ui/practice-button";
 import { companyLoads, openPapers, session } from "@/app/session";
+import { idsOf } from "@/core/way";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.menu.loads });
 const TABS = ["all", "waits", "ready", "sent"] as const;
@@ -43,7 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/loads">) {
         <Pills label={t.nav.loads} on={tab} items={TABS.map((x) => ({ key: x, name: { all: t.loads.all, waits: t.loads.open, ready: t.loads.ready, sent: t.loads.done }[x], n: x === "all" ? loads.length : count(x), href: link({ show: x }) }))} />
         <FindBox lang={lang} name={t.loads.search} hint={t.loads.searchHint} />
       </div>
-      {found.length ? <LoadsTable loads={found.slice(0, most)} lang={lang} /> : <NothingFound lang={lang} typed={find} near={find ? nearest(find, loads.flatMap((l) => [l.sender, l.fromPlace, l.receiver, l.toPlace, l.material, l.carrier].filter((x): x is string => !!x))) : null} all="/loads" />}
+      {found.length ? <LoadsTable loads={found.slice(0, most)} lang={lang} all={idsOf(found, most)} /> : <NothingFound lang={lang} typed={find} near={find ? nearest(find, loads.flatMap((l) => [l.sender, l.fromPlace, l.receiver, l.toPlace, l.material, l.carrier].filter((x): x is string => !!x))) : null} all="/loads" />}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <p className="flex flex-wrap items-center gap-x-6 text-soft"><span>{t.loads.count(found.length)}</span><a href="/table.xlsx" className="link link-tall gap-2"><Icon name="file" size={20} />{t.loads.download}</a></p>
         {found.length > most && <Link href={link({ most: String(most + 200) })} scroll={false} className="btn btn-quiet">{t.loads.more}</Link>}

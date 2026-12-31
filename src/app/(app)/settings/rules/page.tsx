@@ -18,7 +18,7 @@ export default async function Page() {
   const base = await db(), money = may("money") && (prefs.parts.includes("trucks") || prefs.parts.includes("invoices")), typed = (s: { kg: number; pct: number }) => ({ kg: String(s.kg), pct: showPct(s.pct, lang) });
   return (
     <>
-      <div className="max-w-[900px]">
+      <div>
         <h1>{t.rules.title}</h1>
         <p className="lead">{t.rules.lead}</p>
         <RulesPanel key={company.id} lang={lang} countries={countryList(lang)} known={Object.fromEntries(FIELD_KEYS.map((f) => [f, known(loads, f).map((v) => show(f, v, lang))]))}

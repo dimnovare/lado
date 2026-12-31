@@ -5,6 +5,7 @@ import { Cell, Sign, Val } from "@/ui/form-cells";
 import { FormFrame } from "@/ui/form-frame";
 import { session } from "@/app/session";
 import { paperData } from "../paper-data";
+import { routeOf } from "@/ui/bits";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.forms.titleCmr });
 
@@ -17,7 +18,7 @@ export default async function Page({ params }: PageProps<"/load/[id]/cmr">) {
   const gaps = [sides.arranger, sides.receiver, sides.carrier].flatMap((s) => [s.name, s.card.address]).concat([load.toPlace, load.fromPlace, load.date, load.material, load.truck, extra.packing ?? null] as string[]).filter((v) => !v).length + (load.kg === null ? 1 : 0);
   const gross = load.gross !== null && load.tare !== null;
   return (
-    <FormFrame id={load.id} lang={lang} title={f.titleCmr} gaps={gaps} extra={extra} keys={["arranger", "packing", "packages", "container"]} warn={[]}>
+    <FormFrame id={load.id} lang={lang} route={routeOf(load, lang)} title={f.titleCmr} gaps={gaps} extra={extra} keys={["arranger", "packing", "packages", "container"]} warn={[]}>
       <div className="flex justify-between gap-6"><h2 className="f-title">International consignment note (CMR)</h2><p>No <b>{load.ref}</b></p></div>
       <div className="form">
         <Cell title="1. Sender (name, address, country)">{who(sides.arranger)}</Cell>

@@ -2,15 +2,16 @@ import Link from "next/link";
 import type { Extra, ExtraKey } from "@/core/forms";
 import { LANGS, type Lang } from "@/text";
 import { ExtraForm, PrintButton } from "./extra-form";
+import { Trail } from "./trail";
 
 /** The sheet, and beside it what only the papers want to know. */
-export function FormFrame({ id, lang, title, gaps, extra, keys, warn, children }: { id: number; lang: Lang; title: string; gaps: number; extra: Extra; keys: ExtraKey[]; warn: string[]; children: React.ReactNode }) {
+export function FormFrame({ id, lang, route, title, gaps, extra, keys, warn, children }: { id: number; lang: Lang; route: string; title: string; gaps: number; extra: Extra; keys: ExtraKey[]; warn: string[]; children: React.ReactNode }) {
   const t = LANGS[lang], f = t.forms;
   return (
     <>
       <div className="no-print">
-        <Link href={`/load/${id}`} className="link link-tall">{f.back}</Link>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3"><h1>{title}</h1><PrintButton label={f.print} /></div>
+        <Trail lang={lang} path={[[t.menu.loads, "/loads"], [route, `/load/${id}`]]} here={title} />
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3"><h1>{title}</h1><PrintButton label={f.print} /></div>
         <p className="lead">{f.lead}</p>
         {warn.map((w) => <p key={w} role="note" className="mt-4 max-w-[80ch] rounded-[6px] bg-ask px-4 py-3 font-semibold text-ask-ink">{w}</p>)}
       </div>

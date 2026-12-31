@@ -11,6 +11,7 @@ import { GiveFile } from "@/ui/give-file";
 import { InvoiceRow, Pills } from "@/ui/money-bits";
 import { moreOf } from "@/ui/money-words";
 import { YesAll } from "@/ui/bill-panel";
+import { idsOf } from "@/core/way";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.bills.title });
 const SHOW = ["wait", "pay", "done", "no", "all"] as const, PAGE = 100;
@@ -34,7 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/money">) {
           </div>
           {show === "wait" && fit.length > 1 && <div className="mb-4"><YesAll ids={fit.map((i) => i.id)} label={x.yesAll(fit.length)} /></div>}
           {show === "pay" && may("money") && toPay.length > 0 && <p className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2"><Link href="/money/bank" className="btn btn-small">{x.pay}</Link><b className="money">{sayMoney(toPay.reduce((s, i) => s + leftOf(i), 0), lang)}</b></p>}
-          {list.length ? <ul className="rows">{list.slice(0, most).map((i) => { const more = difference(i.open); return <InvoiceRow key={i.id} i={i} lang={lang} says={more ? moreOf(more, lang, i.currency) : undefined} />; })}</ul> : find ? <NothingFound lang={lang} typed={find} near={nearest(find, all.map((i) => i.party ?? ""))} all="/money?show=all" /> : <p className="sheet mt-4 px-5 py-7">{t.money.none}</p>}
+          {list.length ? <ul data-list={idsOf(list, most)} className="rows">{list.slice(0, most).map((i) => { const more = difference(i.open); return <InvoiceRow key={i.id} i={i} lang={lang} says={more ? moreOf(more, lang, i.currency) : undefined} />; })}</ul> : find ? <NothingFound lang={lang} typed={find} near={nearest(find, all.map((i) => i.party ?? ""))} all="/money?show=all" /> : <p className="sheet mt-4 px-5 py-7">{t.money.none}</p>}
           {list.length > most && <p className="mt-5"><Link href={`/money?${new URLSearchParams({ show, ...(find && { find }), most: String(most + 200) })}`} scroll={false} className="btn btn-quiet">{t.loads.more}</Link></p>}
         </>
       )}

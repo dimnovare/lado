@@ -44,7 +44,7 @@ export function NewAccount({ lang }: { lang: Lang }) {
   const x = LANGS[lang].books, f = LANGS[lang].form, [v, setV] = useState({ code: "", name: "", kind: "cost" as AccountKind }), [bad, setBad] = useState(false), [busy, start] = useTransition();
   return (
     <form onSubmit={(e) => { e.preventDefault(); start(async () => { const ok = await makeAccount(v); setBad(!ok); if (ok) setV({ ...v, code: "", name: "" }); }); }}>
-      <div className="note"><div className="cell cell-3 cell-half"><label htmlFor="a-code">{x.code}</label><input id="a-code" required inputMode="numeric" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} /></div><div className="cell cell-5"><label htmlFor="a-name">{x.name}</label><input id="a-name" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
+      <div className="note"><div className="cell cell-3 cell-wide"><label htmlFor="a-code">{x.code}</label><input id="a-code" required inputMode="numeric" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} /></div><div className="cell cell-5"><label htmlFor="a-name">{x.name}</label><input id="a-name" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
         <div className="cell cell-4"><label htmlFor="a-kind">{x.kind}</label><select id="a-kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as AccountKind })}>{(Object.keys(x.kinds) as AccountKind[]).map((k) => <option key={k} value={k}>{x.kinds[k]}</option>)}</select></div></div>
       <p className="mt-3 flex items-center gap-4"><button className="btn btn-small btn-quiet" disabled={busy}>{x.own}</button><span role="alert" className="text-bad-ink">{bad && f.bad}</span></p>
     </form>

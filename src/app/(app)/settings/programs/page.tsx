@@ -10,7 +10,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function Page({ searchParams }: PageProps<"/settings/programs">) {
   const [{ t, lang, company }, q] = await Promise.all([session(), searchParams]), first = MAYS.find((m) => m === q.may);
   return (
-      <div className="max-w-[900px]">
+      <div>
         <h1>{t.keys.title}</h1>
         <p className="lead">{t.keys.lead}</p>
         <KeysPanel key={`${company.id} ${first}`} keys={await listKeys(await db(), company.id)} lang={lang} first={first} local={isLocal()} />

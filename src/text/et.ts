@@ -63,7 +63,7 @@ export const et: Text = {
     pakis: { year: (y) => `Aasta ${y}`, file: (y) => `Laadi ${y}. aasta fail alla`, company: "Üle andnud", waste: "Pakend", kg: "Kaal, kg", recovery: "Taaskasutatud kui", noCode: "registrikood puudu", noRecovery: "vali seadetes", open: (n) => `Välja jäi ${n} vedu: saatja või kaal pole veel selge.`, material: (n) => `Välja jäi ${n} vedu: PAKIS tahab teada, mis metall või materjal see oli, aga jäätmekood seda ei ütle. Lisa need PAKISes käsitsi.`, check: "Üks rida iga ettevõtte ja pakendiliigi kohta. Vaata fail PAKISes üle, enne kui kinnitad: kinnitatud tõendit failiga parandada ei saa.", future: (y) => `PAKIS võtab selle faili vastu alates 1. jaanuarist ${y}.`, fix: "Et faili teha, täida enne kollased kohad." },
   },
   set: {
-    tabs: { flow: "Andmed sisse ja välja", start: "Kust alustada", companies: "Ettevõtted", rules: "Oma reeglid", programs: "Võtmed", people: "Inimesed", parts: "Osad" }, back: "Tagasi: andmed sisse ja välja",
+    tabs: { flow: "Andmed sisse ja välja", start: "Kust alustada", companies: "Ettevõtted", rules: "Oma reeglid", programs: "Võtmed", people: "Inimesed", parts: "Osad" },
     title: "Kust andmed tulevad ja kuhu lähevad", lead: "Vajuta kaardile, et muuta, kuidas see töötab.", in: "Tuleb sisse", out: "Läheb välja", add: "Lisa allikas", byHand: "Käsitsi kirjutatud", loads: (n) => `${n} vedu`, companies: (n) => p(n, "ettevõte", "ettevõtet"),
     kind: { file: "Exceli, CSV- või PDF-fail", paste: "Kopeeritud lahtrid", sheet: "Google’i arvutustabel", program: "Programm" }, last: (d) => `viimati ${d}`, never: "veel mitte midagi",
     how: { hand: "Kopeerid andmed ise", button: "Nupuga, pärast ühendamist", self: "Iseenesest, pärast ühendamist", off: "Ei kasuta" }, file: "Fail kord aastas", live: "Excel ja Google’i arvutustabel", liveWhat: "Elav tabel, mis uueneb ise", others: "Teised programmid", photos: "Fotod ja skannid", folder: "Kaust, kaal, skanner", papers: (n) => p(n, "dokument", "dokumenti"), keys: (n) => (n ? p(n, "võti", "võtit") : "Võtmeid veel ei ole"), on: "Sees",
@@ -106,6 +106,7 @@ export const et: Text = {
   kg: "kg",
   offline: "Harjutusversioon selles arvutis",
   wait: { page: "Leht on tulemas…" },
+  trail: { name: "Kus sa oled", ask: "Küsimused", before: { load: "Eelmine", paper: "Eelmine", deals: "Eelmine", money: "Eelmine" }, after: { load: "Järgmine", paper: "Järgmine", deals: "Järgmine", money: "Järgmine" }, of: (n, all) => `${n} / ${all}` },
   find: {
     open: "Otsi", all: "Otsi kõigest", hint: "Riia, 1042, 412 BKT…", start: "Mine", groups: { start: "Tee kohe", go: "Lehed", loads: "Veod", papers: "Dokumendid", firms: "Ettevõtted", money: "Arved", deals: "Tehingud" }, every: (n) => `Näita kõiki: ${n}`, count: (n) => `Leitud ${n}`,
     looking: "Otsin…", more: "Otsin veel…", nothing: (q) => `„${q}“ kohta ei leitud midagi`, nothingText: "Proovi kohta, ettevõtet, autot, numbrit või kuupäeva.", mean: (w) => `Kas mõtlesid „${w}“?`, failed: "LADO ei vastanud.", clear: "Tühjenda", close: "Sulge", showAll: "Näita kõiki",

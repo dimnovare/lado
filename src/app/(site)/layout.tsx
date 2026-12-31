@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { language, visitor } from "@/app/session";
-import { LangPick } from "@/ui/chrome";
 import { Mark } from "@/ui/icons";
+import { Tongue } from "@/ui/tongue";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const [{ lang, t }, who] = await Promise.all([language(), visitor()]), s = t.site;
@@ -12,7 +12,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <div className="top-in site-top">
           <Link href="/" className="brand"><Mark />LADO</Link>
           <nav aria-label="LADO"><ul className="site-nav"><li><Link href="/pricing">{s.pricing}</Link></li></ul></nav>
-          <div className="picks items-center"><LangPick lang={lang} short /><Link href={who ? "/today" : "/sign-in"} className="btn btn-small">{who ? s.open : t.door.title}</Link></div>
+          <div className="picks items-center"><Tongue lang={lang} /><Link href={who ? "/today" : "/sign-in"} className="btn btn-small">{who ? s.open : t.door.title}</Link></div>
         </div>
       </header>
       <main id="content">{children}</main>

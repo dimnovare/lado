@@ -7,9 +7,11 @@ import { choose } from "@/app/actions";
 import type { Part } from "@/core/people";
 import { LANG_NAMES, LANGS, type Lang } from "@/text";
 import { dropDrafts } from "./draft";
+import { Flag } from "./flag";
 import { Icon } from "./icons";
 import { Slides, useAt } from "./moving";
 import { PAGE, pagesOf, SETTINGS, type Page } from "./pages";
+import { useShut } from "./shut";
 
 /** On a computer the pages stand in the header. On a phone five of them stand under the thumb and the rest behind the last one. */
 export function Menu({ lang, open, parts, money }: { lang: Lang; open: number; parts: Part[]; money: boolean }) {
@@ -44,11 +46,7 @@ export const SubNav = ({ label, items, on }: { label: string; items: [string, st
 export function Account({ lang, company, companies, email }: { lang: Lang; company: { id: number; name: string }; companies: { id: number; name: string }[]; email: string }) {
   const t = LANGS[lang], box = useRef<HTMLDetailsElement>(null), at = usePathname(), [busy, start] = useTransition(), [leaving, leave] = useState(false);
   useEffect(() => { if (box.current) box.current.open = false; }, [at]);
-  useEffect(() => {
-    const shut = (e: Event) => { if (box.current?.open && (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current.contains(e.target as Node))) box.current.open = false; };
-    document.addEventListener("pointerdown", shut); document.addEventListener("keydown", shut);
-    return () => { document.removeEventListener("pointerdown", shut); document.removeEventListener("keydown", shut); };
-  }, []);
+  useShut(box);
   const out = async () => { leave(true); dropDrafts(); try { await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } finally { location.assign("/"); } };
   return (
     <details ref={box} className={`account ${busy ? "opacity-60" : ""}`}>
@@ -68,11 +66,11 @@ export function Account({ lang, company, companies, email }: { lang: Lang; compa
   );
 }
 
-export function LangPick({ lang, short }: { lang: Lang; short?: boolean }) {
+function LangPick({ lang }: { lang: Lang }) {
   const [busy, start] = useTransition();
   return (
-    <div className={short ? "langs langs-short" : "langs"} role="group" aria-label={LANGS[lang].language}>
-      {LANG_NAMES.map(([v, name, brief]) => <button key={v} type="button" lang={v} disabled={busy} aria-pressed={v === lang} aria-label={short ? name : undefined} onClick={() => start(() => choose("lang", v))}>{short ? brief : name}</button>)}
+    <div className="langs" role="group" aria-label={LANGS[lang].language}>
+      {LANG_NAMES.map(([v, name]) => <button key={v} type="button" lang={v} disabled={busy} aria-pressed={v === lang} onClick={() => start(() => choose("lang", v))}><Flag lang={v} /><span>{name}</span></button>)}
     </div>
   );
 }

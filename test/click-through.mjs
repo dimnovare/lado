@@ -95,7 +95,7 @@ async function part(title, portOf, walk, env = {}, who = "Kontroll OÜ") {
   const russian = async () => { await page.locator("details.account summary").click(); await page.locator("details.account").getByRole("button", { name: OWN.name }).click(); await page.waitForFunction((l) => document.documentElement.lang === l, IN); await page.keyboard.press("Escape"); };
   const company = async (index) => { await page.locator("details.account summary").click(); await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.ok()), page.locator("details.account ul").first().getByRole("button").nth(index).click()]); await page.waitForTimeout(300); };
   if (who !== null) await enter("person@example.com", who);
-    await walk({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company });
+    await walk({ URL, ctx, ok, open, awake, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company });
   } catch (e) {
     wrong.push(`${title} stopped: ${String(e.message ?? e).slice(0, 700)} ${String(e.stack).match(/click-through\.mjs:\d+/)?.[0] ?? ""}`);
     try { await page?.screenshot({ path: `${SHOTS}/stopped-${title}.png` }); } catch {}
@@ -259,13 +259,13 @@ part("exchange", 3592, async ({ URL, ctx, ok, open, page, h1, shot, go, press, m
 
 }),
 
-part("russian", 3593, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("russian", 3593, async ({ URL, ctx, ok, open, awake, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   await go("/give"); await press("an Excel table"); await page.waitForURL(/give\/\d/); await press("Yes, put"); await page.waitForURL(`${URL}/loads`);
   await go("/settings/companies"); await press("Try a practice list"); await page.waitForURL(/give\/\d/); await press("Yes, save the companies"); await page.waitForURL(/companies/); await says("Complete");
   await go("/loads?find=riga"); const sent = await page.locator("tbody a").first().getAttribute("href"); await go(sent); await page.locator("details.copy summary").first().click(); await page.getByLabel(/^Number .* gave you/).first().fill("EE-1"); await away(); await says("Sent, number EE-1");
   await go("/settings/programs"); await page.locator("#who").fill("Excel"); await press("Make the key"); await press("I have copied it"); await go("/settings"); const way = await page.locator(".slips-in a").first().getAttribute("href"); await go("/loads");
   // Russian, at four widths next to each other
-  await russian();
+  await russian(); { const p = await open(360); await p.goto(URL + "/"); await awake(p); for (const width of [390, 360, 320]) { await p.setViewportSize({ width, height: 700 }); await p.waitForTimeout(60); ok(`the front page fits ${width} for somebody who is in`, await p.evaluate(() => innerWidth - document.querySelector(".site-top .btn").getBoundingClientRect().right >= 8 && document.documentElement.scrollWidth <= innerWidth)); } await shot("front-in", p); await p.close(); }
   await go("/load/new"); await page.getByLabel(OWN.place).first().fill("Новое место"); await page.getByLabel(OWN.day).fill(OWN.on); await press(OWN.add); await page.waitForURL(/load\/\d/); const ruLoad = new globalThis.URL(page.url()).pathname;
   await go("/give"); await press("Excel"); await page.waitForURL(/give\/\d/); const match = new globalThis.URL(page.url()).pathname;
   const pages = [["loads", "/loads"], ["give", "/give"], ["paste", "/give/paste"], ["google", "/give/google"], ["match", match], ["check", "/check"], ["load", ruLoad], ["sent", sent], ["send", "/send"], ["flow", "/settings"], ["way", way], ["companies", "/settings/companies"], ["pistrik", "/settings/out/pistrik"], ["pakis", "/settings/out/pakis"], ["kotkas", "/settings/out/kotkas"], ["keys", "/settings/programs"], ["help", "/settings/programs/help"]];
@@ -442,9 +442,14 @@ part("weights", 3603, async (tools) => {
   await go("/trucks"); await press(OWN.leave); await page.waitForFunction(() => !document.querySelector("#off")); ok("left so, it is quiet", true); await go("/today"); ok("also on the first page", !(await page.locator(".job").filter({ hasText: OWN.there }).count())); await go(load); ok("and the load remembers who weighed what", OWN.at.test(await page.locator("main").innerText())); await go("/money/books"); ok("the change of the limit is written down", OWN.limit.test(await page.locator("main").textContent()));
 }, {}, ""),
 
-part("doors", 3600, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter }) => {
+part("doors", 3600, async ({ URL, ctx, ok, open, awake, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter }) => {
   // The site, for somebody nobody knows
   for (const [name, width] of [["site", 1280], ["site-phone", 390]]) { const p = await open(width); for (const at of ["/", "/pricing", "/sign-in"]) { await p.goto(URL + at); await shot(`${name}${at.replace("/", "-")}`, p); await fits(`${name} ${at}`, p); } await p.close(); }
+  for (const [own, l] of [["Русский", "ru"], ["Eesti", "et"], ["English", "en"]]) {
+    const p = await open(360); await p.goto(URL + "/"); await awake(p); await p.locator(".tongue summary").click(); await p.locator(".tongue").getByRole("button", { name: own }).click(); await p.waitForFunction((l) => document.documentElement.lang === l && !document.querySelector(".tongue").open, l); ok(`the flag changes the page to ${l}`, true);
+    for (const width of [390, 360, 320]) { await p.setViewportSize({ width, height: 700 }); await p.waitForTimeout(60); const free = await p.evaluate(() => Math.round(innerWidth - document.querySelector(".site-top .btn").getBoundingClientRect().right)); ok(`the top of the page fits ${width} in ${l}: ${free}`, free >= 8 && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))); }
+    await p.locator(".tongue summary").click(); await shot(`tongue-${l}`, p); await p.keyboard.press("Escape"); ok("Escape shuts the list", !(await p.locator(".tongue").evaluate((e) => e.open))); await p.close();
+  }
   await go("/"); await page.getByLabel("To", { exact: true }).selectOption("PL"); ok("the example follows the countries", (await page.locator(".demo-copies").innerText()).includes("KOTKAS") && !(await page.locator(".demo-copies").innerText()).includes("APUS")); await page.locator("#x-day").fill("2027-09-02"); ok("and the day", (await page.locator(".demo-copies").innerText()).includes("DIWASS"));
   await go("/pricing"); const sum = () => page.locator(".total b").innerText(), one = await sum(); await page.getByText("Books", { exact: true }).click(); ok(`books bring invoices: ${one}, ${await sum()}`, (await sum()) !== one && (await page.getByRole("checkbox", { name: /^Invoices and bank/ }).isChecked()));
   for (const at of ["/today", "/loads", "/money", "/money/books", "/load/1", "/settings/people", "/table.xlsx", "/paper/1/file", "/money/1/file.xml"]) { const r = await ctx.request.get(URL + at); ok(`${at} is closed`, new globalThis.URL(r.url()).pathname === "/sign-in" || r.status() >= 400); }

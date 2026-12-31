@@ -111,14 +111,16 @@
 .finder::backdrop { background: rgb(27 43 87 / .34); }
 .finder-q { display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 22px; border-bottom: 1px solid var(--line); } .finder-q > svg { color: var(--act); }
 .finder input { flex: 1; min-width: 0; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 21px; outline: none; }
-.finder-list { max-height: min(62vh, 560px); padding: 8px; overflow-y: auto; overscroll-behavior: contain; transition: opacity .15s; } .finder-list[data-old] { opacity: .55; }
+.finder-list { max-height: min(62vh, 560px); padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
+/* While the next answer is on its way only what still fits stands here, in a window that keeps its height. */
+.finder-list[data-looks] { min-height: min(var(--was, 0px), 62vh, 560px); } .finder-wait { margin: 0; padding: 14px 16px; color: var(--soft); animation: later .15s .3s both; }
 .finder-head { margin: 0; padding: 12px 14px 4px; color: var(--soft); font-size: 15px; font-weight: 600; }
 .finder-hit { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 54px; padding: 7px 14px; border-radius: var(--r); color: var(--ink); line-height: 1.3; text-decoration: none; } .finder-hit > svg { color: var(--act); } .finder-hit:hover { color: var(--ink); }
 .finder-hit[aria-selected="true"] { background: var(--tint); } .finder-hit small { display: block; color: var(--soft); font-size: 16px; } .finder-hit.is-more { min-height: 44px; color: var(--act); font-weight: 600; }
 .finder kbd { padding: 2px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); color: var(--soft); font: inherit; font-size: 14px; } @media (hover: none), (max-width: 759px) { .finder kbd { display: none; } }
 .found { font-weight: 750; color: var(--act); }
 .finder-none { padding: 22px 16px 26px; } .finder-none b { overflow-wrap: anywhere; }
-@media (max-width: 759px) { .finder { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; } .finder-list { max-height: calc(100dvh - 74px); } .find-box { width: 100%; } }
+@media (max-width: 759px) { .finder { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; } .finder-list { max-height: calc(100dvh - 74px); } .finder-list[data-looks] { min-height: min(var(--was, 0px), calc(100dvh - 74px)); } .find-box { width: 100%; } }
 
 /* ---------- moving between pages ---------- */
 /* One marker under the page that is on. It slides to the next one the moment that is pressed. */
@@ -272,11 +274,16 @@ a.slip:hover { border-color: var(--act); color: var(--ink); }
 .rows { margin: 0; padding: 0; list-style: none; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-big); overflow: clip; }
 .rows > li + li { border-top: 1px solid var(--line); }
 /* A sign in front of every row, and what can be done with it behind the row. */
-.row-i { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 16px; } .row-i > svg { color: var(--act); }
-.row-act { display: flex; align-items: center; } .row-act > .row { flex: 1; min-width: 0; } .row-act > .dots { margin-right: 14px; } .row-act:hover { background: var(--near); }
-@media (max-width: 759px) { .row-i > svg ~ :nth-child(n + 3) { grid-column: 2; justify-self: start; margin: 4px 0 2px; } .row-act > .dots { margin-right: 6px; } }
+.row-i > svg { color: var(--act); }
+.row-act { display: flex; align-items: center; } .row-act > .row-of { flex: 1; min-width: 0; } .row-act > button { flex: none; margin-right: 14px; } .row-act > .btn { min-width: 84px; } .row-act:hover { background: var(--near); }
+/* Thrown away, but still in its place until somebody leaves the page. How many there are stands above the list.
+   "Undo" is wider than the bin: the text beside it keeps its height, so that nothing below moves. */
+.is-away { background: var(--near); } .is-away .row > * { opacity: .45; } .is-away .row > .min-w-0 { max-height: var(--high, none); overflow: hidden; opacity: 1; color: var(--soft); text-decoration: line-through; text-decoration-thickness: 1.5px; } @media print { .is-away { display: none; } }
+.thrown { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-bottom: 10px; padding: 8px 14px 8px 20px; background: var(--tint); border-radius: var(--r); } .thrown > b { flex: 1; font-weight: 650; }
 @media (max-width: 759px) { .row > svg ~ .tag { margin-left: 46px; } }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; min-height: 68px; padding: 12px 20px; color: var(--ink); text-decoration: none; transition: background-color .12s; }
+/* On a phone the sign has its own place on the left, beside the first line, however long the text is. */
+@media (max-width: 759px) { .row.row-i { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; column-gap: 14px; } .row-i > svg:first-child { margin-top: 1px; } .row.row-i > :nth-child(n + 3) { grid-column: 2; justify-self: start; margin: 4px 0 2px; } .row-act > .dots { margin-right: 6px; } }
 a.row:hover { background: var(--near); color: var(--ink); }
 .says { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: var(--r); background: var(--ok); color: var(--ok-ink); font-weight: 600; }
 .says-bad { background: var(--bad); color: var(--bad-ink); }

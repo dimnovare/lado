@@ -115,9 +115,9 @@ export const en = {
   wait: { page: "The page is on its way…" },
   find: {
     open: "Search", all: "Search in everything", hint: "Riga, 1042, 412 BKT…", start: "Go to", groups: { start: "Do now", go: "Pages", loads: "Loads", papers: "Papers", firms: "Companies", money: "Invoices", deals: "Deals" }, every: (n: number) => `Show all ${n}`, count: (n: number) => `${n} found`,
-    looking: "Looking…", nothing: (q: string) => `Nothing found for “${q}”`, nothingText: "Try a place, a company, a truck, a number or a date.", mean: (w: string) => `Did you mean “${w}”?`, failed: "LADO did not answer.", clear: "Clear", close: "Close", showAll: "Show all",
+    looking: "Looking…", more: "Looking for more…", nothing: (q: string) => `Nothing found for “${q}”`, nothingText: "Try a place, a company, a truck, a number or a date.", mean: (w: string) => `Did you mean “${w}”?`, failed: "LADO did not answer.", clear: "Clear", close: "Close", showAll: "Show all",
   },
-  trash: { throw: "Throw away", inBin: (name: string) => `${name} is in the bin.`, removed: (name: string) => `Removed: ${name}`, back: "It is back." },
+  trash: { throw: "Throw away", inBin: (name: string) => `${name} is in the bin.`, removed: (name: string) => `Removed: ${name}`, back: "It is back.", undoAll: "Undo all", papers: (n: number) => `${n} paper${n === 1 ? " is" : "s are"} in the bin`, gone: (n: number) => `Removed: ${n}` },
   back: "Back", notFound: "There is no such page", wrong: "Something went wrong", wrongText: "This page did not open. What you saved before is still there. Try again, and if it happens again, write to us.", retry: "Try again",
 };
 export type Text = typeof en;

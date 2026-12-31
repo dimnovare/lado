@@ -22,6 +22,11 @@ export function weigh(hay: string, meant: string[][]): number {
 }
 /** Says of a text whether the typed words are in it. Nothing typed: everything fits. */
 export const finds = (typed: string) => { const meant = ways(typed); return (...parts: unknown[]) => !meant.length || weigh(hayOf(...parts), meant) > 0; };
+/** Of what was found before, only what fits the words as they are typed now. How many there are in all is not known until the answer comes. */
+export function stillFits<G extends { hits: { title: string; line: string }[]; all: string | null }>(groups: G[], typed: string): G[] {
+  const fits = finds(typed);
+  return groups.map((g) => ({ ...g, all: null, hits: g.hits.filter((h) => fits(h.title, h.line)) })).filter((g) => g.hits.length);
+}
 export const hayOf = (...parts: unknown[]) => { const text = parts.filter((p) => p !== null && p !== undefined && p !== "").join(" "), p = plain(text); return /[а-яё]/i.test(text) ? `${p} ${sounds(text)}` : p; };
 
 /** How many letters have to be changed, up to a limit. */

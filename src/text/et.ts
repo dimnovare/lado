@@ -108,8 +108,8 @@ export const et: Text = {
   wait: { page: "Leht on tulemas…" },
   find: {
     open: "Otsi", all: "Otsi kõigest", hint: "Riia, 1042, 412 BKT…", start: "Mine", groups: { start: "Tee kohe", go: "Lehed", loads: "Veod", papers: "Dokumendid", firms: "Ettevõtted", money: "Arved", deals: "Tehingud" }, every: (n) => `Näita kõiki: ${n}`, count: (n) => `Leitud ${n}`,
-    looking: "Otsin…", nothing: (q) => `„${q}“ kohta ei leitud midagi`, nothingText: "Proovi kohta, ettevõtet, autot, numbrit või kuupäeva.", mean: (w) => `Kas mõtlesid „${w}“?`, failed: "LADO ei vastanud.", clear: "Tühjenda", close: "Sulge", showAll: "Näita kõiki",
+    looking: "Otsin…", more: "Otsin veel…", nothing: (q) => `„${q}“ kohta ei leitud midagi`, nothingText: "Proovi kohta, ettevõtet, autot, numbrit või kuupäeva.", mean: (w) => `Kas mõtlesid „${w}“?`, failed: "LADO ei vastanud.", clear: "Tühjenda", close: "Sulge", showAll: "Näita kõiki",
   },
-  trash: { throw: "Viska ära", inBin: (name) => `Prügikastis: ${name}`, removed: (name) => `Eemaldatud: ${name}`, back: "See on tagasi." },
+  trash: { throw: "Viska ära", inBin: (name) => `Prügikastis: ${name}`, removed: (name) => `Eemaldatud: ${name}`, back: "See on tagasi.", undoAll: "Võta kõik tagasi", papers: (n) => `${n} ${n === 1 ? "dokument" : "dokumenti"} prügikastis`, gone: (n) => `Eemaldatud: ${n}` },
   back: "Tagasi", notFound: "Sellist lehte ei ole", wrong: "Midagi läks valesti", wrongText: "See leht ei avanenud. Kõik varem salvestatu on alles. Proovi uuesti ja kui see kordub, kirjuta meile.", retry: "Proovi uuesti",
 };

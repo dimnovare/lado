@@ -5,7 +5,7 @@ import { addRule, dropRule } from "@/app/actions";
 import { KIND, type FieldKey } from "@/core/fields";
 import { RULE_IF, RULE_THEN } from "@/core/rules";
 import { LANGS, type Lang } from "@/text";
-import { gone, Trash } from "./trash";
+import { UndoRows } from "./trash";
 
 type Row = { id: number; field: FieldKey; value: string; thenField: FieldKey; thenValue: string; used: number };
 
@@ -27,16 +27,10 @@ export function RulesPanel({ rules, known, countries, lang }: { rules: Row[]; kn
   };
   return (
     <>
-      {rules.length ? (
-        <ul className="rows mt-7">
-          {rules.map((r) => (
-            <li key={r.id}><div className="row">
-              <span className="min-w-0 flex-1 basis-[280px]">{x.when} {word(r.field)} {x.is} <b>{r.value}</b>, {x.then} {word(r.thenField)} {x.is} <b>{r.thenValue}</b><span className="soft small block">{x.used(r.used)}</span></span>
-              <Trash lang={lang} name={`${r.value}, ${r.thenValue}`} go={async () => { const was = await dropRule(r.id); if (was) gone(t.trash.removed(`${r.value}, ${r.thenValue}`), () => addRule(was)); }} />
-            </div></li>
-          ))}
-        </ul>
-      ) : <p className="soft mt-6 max-w-[62ch]">{x.none}</p>}
+      <UndoRows lang={lang} className="mt-7" empty={<p className="soft max-w-[62ch]">{x.none}</p>} items={rules.map((r) => ({
+        id: [r.field, r.value, r.thenField].join(" "), name: `${r.value}, ${r.thenValue}`, go: async () => { const was = await dropRule(r.id); return was && (() => addRule(was)); },
+        row: <div className="row"><span className="min-w-0 flex-1 basis-[280px]">{x.when} {word(r.field)} {x.is} <b>{r.value}</b>, {x.then} {word(r.thenField)} {x.is} <b>{r.thenValue}</b><span className="soft small block">{x.used(r.used)}</span></span></div>,
+      }))} />
       <form key={round} className="mt-10" onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);

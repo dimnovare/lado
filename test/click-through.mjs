@@ -50,6 +50,10 @@ async function part(title, portOf, walk, env = {}, who = "Kontroll OÜ") {
   /** The bin sign. Most things go at once and can be taken back; only what cannot come back asks first. */
   const bin = (what, within = page) => within.getByRole("button", { name: what }).first().click();
   const undo = async () => { await page.locator(".gone").getByRole("button", { name: /^(Undo|Отменить|Võta tagasi)/ }).click(); await page.locator(".gone .text-ok-ink").waitFor(); };
+  /** In a list the row stays in its place, crossed out, with Undo where the bin was. */
+  const answered = (does) => Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), does()]);
+  const toss = async (what, within = page) => { await answered(() => bin(what, within)); await within.locator(".is-away").first().waitFor(); };
+  const untoss = async (within = page) => { await answered(() => within.locator(".is-away > button").first().click()); await page.waitForFunction(() => !document.querySelector(".is-away, .thrown")); };
   /** Leaves the place somebody types in, which is what saves it. */
   const away = () => page.evaluate(() => document.activeElement.blur());
   /** A page that is still being drawn answers 200 first and says afterwards that there is no such page. */
@@ -91,7 +95,7 @@ async function part(title, portOf, walk, env = {}, who = "Kontroll OÜ") {
   const russian = async () => { await page.locator("details.account summary").click(); await page.locator("details.account").getByRole("button", { name: OWN.name }).click(); await page.waitForFunction((l) => document.documentElement.lang === l, IN); await page.keyboard.press("Escape"); };
   const company = async (index) => { await page.locator("details.account summary").click(); await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.ok()), page.locator("details.account ul").first().getByRole("button").nth(index).click()]); await page.waitForTimeout(300); };
   if (who !== null) await enter("person@example.com", who);
-    await walk({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company });
+    await walk({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company });
   } catch (e) {
     wrong.push(`${title} stopped: ${String(e.message ?? e).slice(0, 700)} ${String(e.stack).match(/click-through\.mjs:\d+/)?.[0] ?? ""}`);
     try { await page?.screenshot({ path: `${SHOTS}/stopped-${title}.png` }); } catch {}
@@ -116,7 +120,7 @@ const widths = async (pages, { URL, open, shot, fits, ok }) => {
 };
 
 await Promise.all([
-part("person", 3591, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("person", 3591, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   // Empty
   await go("/loads"); ok("starts empty", (await h1()) === "The table is empty"); await shot("empty"); await fits("empty");
   await go("/check"); ok("check without loads says so", (await h1()) === "The table is empty");
@@ -198,7 +202,7 @@ part("person", 3591, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mor
 
 }),
 
-part("exchange", 3592, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("exchange", 3592, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   await go("/give"); await press("an Excel table"); await page.waitForURL(/give\/\d/); await press("Yes, put"); await page.waitForURL(`${URL}/loads`);
   await go("/settings/companies"); await press("Try a practice list"); await page.waitForURL(/give\/\d/); await press("Yes, save the companies"); await page.waitForURL(/companies/); await says("Complete");
   // The same file again, pasted cells, PDF
@@ -242,6 +246,8 @@ part("exchange", 3592, async ({ URL, ctx, ok, open, page, h1, shot, go, press, m
   await go("/loads?find=riga+paraugs"); ok("search", (await page.locator("tbody tr").count()) > 5); await go("/loads?find=zzz"); ok("a search that finds nothing says what was looked for", await page.getByText("Nothing found for “zzz”").isVisible()); await go("/loads?find=parugs"); await page.getByRole("button", { name: /^Did you mean “Paraugs/i }).click(); await page.waitForFunction(() => document.querySelectorAll("tbody tr").length > 2); ok("a slip of the finger is understood", true);
   // The search in the head of the page: any alphabet, only the keyboard, and in the list while somebody types
   await go("/today"); await page.keyboard.press("Control+k"); await page.keyboard.type("рига"); await page.waitForFunction(() => document.querySelectorAll(".finder-hit").length > 3); await shot("finder"); ok("the search finds a town typed in Russian", (await page.locator(".finder-hit").first().innerText()).includes("Rīga")); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await page.waitForURL(/\/load\/\d/); ok("and opens it with the keyboard", (await page.locator("dialog[open]").count()) === 0);
+  await go("/today"); await page.keyboard.press("Control+k"); const found = () => page.locator(".finder-hit").allInnerTexts(); await page.keyboard.type("riga"); await page.waitForFunction(() => document.querySelectorAll(".finder-hit").length > 3 && !document.querySelector(".finder-wait")); const before = (await found()).length;
+  await page.route("**/api/find**", async (r) => { await new Promise((x) => setTimeout(x, 1200)); await r.continue().catch(() => {}); }); await page.keyboard.type(" w"); await page.waitForTimeout(80); const left = await found(); ok(`while it looks only what still fits stays: ${before} to ${left.length}`, left.length < before && left.every((x) => /w/i.test(x))); await says(left.length ? "Looking for more…" : "Looking…"); await shot("finder-looks"); await page.waitForFunction(() => !document.querySelector(".finder-wait")); await page.unroute("**/api/find**");
   await go("/loads"); await page.locator(".find-box input").pressSequentially("riga", { delay: 50 }); await page.waitForURL(/find=riga/); await page.waitForFunction(() => { const n = document.querySelectorAll("tbody tr").length; return n > 5 && n < 30; }); ok("a list follows while somebody types", (await page.locator(".find-box input").inputValue()) === "riga"); await page.locator(".find-box button").click(); await page.waitForURL((u) => !u.search); ok("and the cross empties it", true);
   const xlsx = await ctx.request.get(`${URL}/table.xlsx`); ok("table to download", xlsx.ok() && (await xlsx.body()).subarray(0, 2).toString() === "PK");
   for (const path of ["/load/99999", "/settings/in/99999", "/settings/out/nothing", "/send/nothing.xlsx", "/send/pakis-2020.csv"]) ok(`${path} says there is nothing`, await nothing(await ctx.request.get(URL + path)));
@@ -253,7 +259,7 @@ part("exchange", 3592, async ({ URL, ctx, ok, open, page, h1, shot, go, press, m
 
 }),
 
-part("russian", 3593, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("russian", 3593, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   await go("/give"); await press("an Excel table"); await page.waitForURL(/give\/\d/); await press("Yes, put"); await page.waitForURL(`${URL}/loads`);
   await go("/settings/companies"); await press("Try a practice list"); await page.waitForURL(/give\/\d/); await press("Yes, save the companies"); await page.waitForURL(/companies/); await says("Complete");
   await go("/loads?find=riga"); const sent = await page.locator("tbody a").first().getAttribute("href"); await go(sent); await page.locator("details.copy summary").first().click(); await page.getByLabel(/^Number .* gave you/).first().fill("EE-1"); await away(); await says("Sent, number EE-1");
@@ -267,7 +273,7 @@ part("russian", 3593, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mo
   const phone = await open(360); await phone.goto(URL + sent); await phone.locator("#wasteCode").fill(OWN.paper); await phone.locator("#wasteCode").blur(); await phone.getByText(OWN.not).first().waitFor(); await fits("a refused cell on a phone", phone); await phone.locator("#truck").fill("123 ABC"); await phone.locator("#truck").blur(); await phone.locator(".just").getByText(OWN.saved, { exact: true }).waitFor(); await fits("a saved cell on a phone", phone); await phone.screenshot({ path: `${SHOTS}/russian-phone-saved.png` });
 }),
 
-part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   const photo = fs.readFileSync("samples/practice-note.jpg"), note = JSON.parse(fs.readFileSync("samples/practice-note.json", "utf8")).values;
   const give = (...files) => page.setInputFiles("input[type=file]", files.map(([name, buffer, mimeType = "image/jpeg"]) => ({ name, mimeType, buffer: Buffer.from(buffer) })));
   /** The same picture with another spot on it. LADO makes photos smaller, so other bytes at the end would not be enough. */
@@ -309,7 +315,7 @@ part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mor
   await go("/settings/rules"); await shot("rules-empty"); await fits("rules empty"); await page.locator("input[name=value]").fill("Cardboard"); await page.locator("input[name=thenValue]").fill("paper"); await press("Save the rule"); await says("did not understand the red field"); await page.locator("input[name=thenValue]").fill("15 01 01"); await press("Save the rule"); await says("Saved"); await page.locator("main ul.rows li").first().waitFor(); ok("a rule made by hand", (await page.locator("main ul.rows li").count()) === 1); await shot("rules"); await fits("rules");
   for (let i = 0; i < 12 && !(await h1()).includes("waste code"); i++) await go(`/check?n=${i}`);
   ok(`a question with the offer of a rule: ${await h1()}`, await page.getByRole("checkbox").isVisible()); await page.getByRole("checkbox").check(); await shot("ask-always"); const was = await h1(); await page.locator("main button.btn").first().click(); await changed(was); await go("/settings/rules"); ok("the answer became a rule", (await page.locator("main ul.rows li").count()) === 2);
-  const rules = (n) => page.waitForFunction((n) => document.querySelectorAll("main ul.rows > li").length === n, n); await bin(/^Throw away/); await rules(1); await undo(); await rules(2); ok("a rule thrown away by mistake comes back", true); await bin(/^Throw away/); await rules(1); ok("a rule can be removed", true);
+  const rules = () => page.locator("main ul.rows > li:not(.is-away)").count(), ruleOne = await page.locator("main ul.rows > li").first().innerText(); await toss(/^Throw away/); ok("a rule thrown away stays crossed out", (await rules()) === 1 && (await page.locator("main ul.rows > li").count()) === 2); await shot("rules-away"); await fits("rules away"); await page.waitForTimeout(600); await untoss(); ok("a rule thrown away by mistake comes back to its place", (await rules()) === 2 && (await page.locator("main ul.rows > li").first().innerText()).split("\n")[0] === ruleOne.split("\n")[0]); await page.waitForTimeout(600); await toss(/^Throw away/); await go("/settings/rules"); ok("a rule can be removed", (await rules()) === 1);
 
   // The reading service. Here a small stand-in answers, not the real one.
   await go("/settings/reader"); ok("the page says how many papers a day", await page.getByText("Up to 200 papers a day").isVisible()); ok("reading is off until somebody agrees", await page.getByText("Off", { exact: true }).isVisible()); await shot("reader"); await fits("reader");
@@ -328,7 +334,12 @@ part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mor
   const letter = `From: a@example.com\r\nSubject: Loads of March\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Hello</p><table><tr><th>Date</th><th>Order no</th><th>From</th><th>To</th><th>Net kg</th></tr><tr><td>01.03.2027</td><td>L-1</td><td>Tartu</td><td>Riga</td><td>21000</td></tr></table>`;
   await go("/give"); await give(["CMR 5105.jpg", other(3)], ["letter.eml", letter, "message/rfc822"], ["a.docx", "text", "text/plain"], ["again.jpg", other(3)]); await says("LADO took 4 files"); await shot("give-many"); await fits("give many");
   const told = (await page.locator("main section[aria-live] li").allInnerTexts()).join(" | "); ok(`each file is told about: ${told.replaceAll("\n", " ").slice(0, 300)}`, /Put to its load/.test(told) && /Loads of March/.test(told) && /cannot read this kind/.test(told) && /here already/.test(told));
-  await go("/papers"); await shot("papers"); await fits("papers"); await go("/papers?show=without"); await shot("papers-without"); await fits("papers without");
+  await go("/papers"); await shot("papers"); await fits("papers");
+  const lines = () => page.locator("main .rows > li").count(), crossed = () => page.locator("main .is-away").count(), had = await lines(), signs = page.locator("main .rows .trash");
+  await toss(/^Throw away/); await bin(/^Throw away/); ok("a paper stays in the list, crossed out, and a second press right after takes no other", (await crossed()) === 1 && (await lines()) === had); await says("1 paper is in the bin"); await page.waitForTimeout(600); await toss(/^Throw away/); await says("2 papers are in the bin"); await shot("papers-away"); await fits("papers away");
+  await page.waitForTimeout(600); await page.getByRole("button", { name: "Undo all" }).click(); await page.waitForFunction(() => !document.querySelector(".is-away, .thrown")); await page.waitForTimeout(600); const back = page.waitForResponse((r) => r.request().method() === "POST"); await signs.first().click(); await back; await go("/papers"); ok("undo all brings all back, and whoever leaves the page finds the thrown one gone", (await lines()) === had - 1 && (await crossed()) === 0);
+  await go("/bin"); await press(/^Put back/); await page.waitForURL(/paper\/\d+$/); await go("/papers"); ok("it waits in the bin", (await lines()) === had);
+  await go("/papers?show=without"); await shot("papers-without"); await fits("papers without");
   ok("a paper of another company cannot be opened", (await ctx.request.get(`${URL}/paper/1/file`)).ok() && await (async () => { const c = await browser.newContext(); try { await enter("other@example.com", "Teine OÜ", c); return (await c.request.get(`${URL}/paper/1/file`)).status() === 404 && (await nothing(await c.request.get(`${URL}/load/1`))); } finally { await c.close(); } })());
 
   // Programs: a folder with the helper, an assistant
@@ -357,7 +368,7 @@ part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mor
   fs.rmSync(dir, { recursive: true, force: true });
 }, { OPENAI_API_KEY: "test-key", OPENAI_BASE_URL: "http://localhost:3611/v1", LADO_TEST: "1" }),
 
-part("russian-papers", 3597, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
+part("russian-papers", 3597, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter, russian, company }) => {
   await go("/give"); await press("an Excel table"); await page.waitForURL(/give\/\d/); await press("Yes, put"); await page.waitForURL(`${URL}/loads`);
   await go("/settings/companies"); await press("Try a practice list"); await page.waitForURL(/give\/\d/); await press("Yes, save the companies"); await page.waitForURL(/companies/); await says("Complete");
   await go("/give"); await press("a photo of a transport note"); await page.waitForURL(/paper\/\d/); const right = new globalThis.URL(page.url()).pathname;
@@ -368,7 +379,7 @@ part("russian-papers", 3597, async ({ URL, ctx, ok, open, page, h1, shot, go, pr
   await widths([["start", "/settings/start"], ["rules", "/settings/rules"], ["reader", "/settings/reader"], ["folder", "/settings/folder"], ["papers", "/papers"], ["paper", right], ["paper-new", `${right}?load=new`], ["paper-which", `${right}?load=0`], ["check-paper", "/check"], ["load-paper", load], ["annex", `${load}/annex`], ["cmr", `${load}/cmr`]], { URL, open, shot, fits, ok });
 }),
 
-part("work", 3598, async ({ URL, ctx, ok, page, h1, shot, go, press, more, bin, undo, nothing, away, says, fits }) => {
+part("work", 3598, async ({ URL, ctx, ok, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, fits }) => {
   // The first page, then an invoice that asks for too much
   await go("/today"); ok(`today: ${await h1()}`, /things need you today/.test(await h1())); await shot("today"); await fits("today");
   await go("/money"); await shot("money"); await fits("money"); await page.locator("main a").filter({ hasText: "2027-124" }).first().click(); await page.waitForURL(/money\/\d/); await shot("bill"); await fits("bill");
@@ -387,7 +398,7 @@ part("work", 3598, async ({ URL, ctx, ok, page, h1, shot, go, press, more, bin, 
   await go("/money/own"); await fits("own"); await says("Your next invoice gets the number"); await page.getByLabel("The last invoice number in your old program").fill("ABC"); await page.locator("#m-no").blur(); await says("does not understand this value"); await page.locator("#m-no").fill("AB-2026-0412"); await page.locator("#m-no").blur(); await page.waitForFunction(() => /AB-\d{4}-\d{4}/.test(document.querySelector("main").innerText)); ok("invoice numbers go on from the old program", true); await shot("own-number"); await page.locator("#m-no").fill(""); await page.locator("#m-no").blur(); await page.waitForFunction(() => !/AB-/.test(document.querySelector("main").innerText)); await go("/money/new"); await fits("new invoice");
 }, {}, ""),
 
-part("trucks", 3599, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, fits }) => {
+part("trucks", 3599, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, fits }) => {
   // A deal: a loss is shown, a yes opens planning
   await go("/deals"); await fits("deals"); await page.locator("main a").filter({ hasText: "2704" }).first().click(); await page.waitForURL(/deals\/\d/); await fits("deal"); ok("no planning before a yes", !(await page.getByText("Plan loads", { exact: true }).count()));
   await press("Say yes to the deal"); await page.getByText("Plan loads", { exact: true }).waitFor(); await press("Plan 1 load"); await page.getByText("planned", { exact: true }).first().waitFor(); ok("a load is planned from the deal", true); await shot("deal");
@@ -417,7 +428,7 @@ part("trucks", 3599, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mor
 }, {}, ""),
 
 part("weights", 3603, async (tools) => {
-  const { page, ok, go, press, more, bin, undo, nothing, away, says, shot, fits, russian } = tools, rows = () => page.locator("#off .rows > li").count(), usual = page.locator("#weights form").first(), one = page.locator("#weights form").nth(1);
+  const { page, ok, go, press, more, bin, undo, toss, untoss, nothing, away, says, shot, fits, russian } = tools, rows = () => page.locator("#off .rows > li").count(), usual = page.locator("#weights form").first(), one = page.locator("#weights form").nth(1);
   // A load whose receiver weighed 420 kg less
   await go("/today"); await page.locator(".job").filter({ hasText: "weighed differently" }).getByRole("link").click(); await page.waitForURL(/trucks/); await page.waitForFunction(() => document.querySelector("#off button")); ok("the first page leads to the list", (await rows()) === 1); await shot("weights-list"); await fits("weights list");
   const mail = decodeURIComponent(await page.locator("#off").getByRole("link", { name: /^Write to the receiver/ }).getAttribute("href")); ok("the letter has the receiver, both weights and the difference", mail.startsWith("mailto:saskaitos@example.com?") && /we loaded .* kg, you weighed .* kg/.test(mail) && /difference is 420 kg/.test(mail));
@@ -426,12 +437,12 @@ part("weights", 3603, async (tools) => {
   await go("/settings/rules"); await shot("weights-rules"); await fits("weights rules"); await usual.getByLabel("Percent of the load").fill("0,5"); await usual.getByText("that is 110 kg").waitFor(); ok("it says what the two mean", true); await usual.getByLabel("Percent of the load").fill("50"); await away(); await usual.getByText(/percent up to 10/).waitFor(); ok("50 percent is refused", (await usual.getByLabel("Percent of the load").getAttribute("aria-invalid")) === "true");
   await usual.getByLabel("Percent of the load").fill("0,5"); await away(); await usual.getByText("Saved.", { exact: true }).waitFor(); await go("/trucks"); ok("half a percent is not enough for 420 kg", (await rows()) === 1); await go("/settings/rules"); ok("the limit is kept", (await usual.getByLabel("Percent of the load").inputValue()) === "0.5");
   await one.getByLabel("Company").fill("Pavyzdys Plastikas UAB"); await one.getByRole("button", { name: "Add" }).click(); await one.getByText(/percent up to 10/).waitFor(); ok("a company with nothing typed is refused", true); await one.getByLabel("Percent of the load").fill("3"); await one.getByRole("button", { name: "Add" }).click(); await page.locator("#weights .rows b").filter({ hasText: "Pavyzdys" }).waitFor(); await shot("weights-own"); await fits("weights own");
-  await go("/trucks"); ok("what was agreed with one company counts", (await rows()) === 0); await go("/settings/rules"); await bin(/^Throw away/, page.locator("#weights .rows")); await page.waitForFunction(() => !document.querySelector("#weights .rows")); await go("/trucks"); ok("and stops counting", (await rows()) === 1);
+  await go("/trucks"); ok("what was agreed with one company counts", (await rows()) === 0); await go("/settings/rules"); await toss(/^Throw away/, page.locator("#weights")); await go("/trucks"); ok("and stops counting", (await rows()) === 1);
   await go(load); const at = `/load/${load.split("/").at(-1)}`; await russian(); await widths([["weights-list", "/trucks"], ["weights-load", at], ["weights-rules", "/settings/rules"]], tools);
   await go("/trucks"); await press(OWN.leave); await page.waitForFunction(() => !document.querySelector("#off")); ok("left so, it is quiet", true); await go("/today"); ok("also on the first page", !(await page.locator(".job").filter({ hasText: OWN.there }).count())); await go(load); ok("and the load remembers who weighed what", OWN.at.test(await page.locator("main").innerText())); await go("/money/books"); ok("the change of the limit is written down", OWN.limit.test(await page.locator("main").textContent()));
 }, {}, ""),
 
-part("doors", 3600, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter }) => {
+part("doors", 3600, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, toss, untoss, nothing, away, says, alert, fits, enter }) => {
   // The site, for somebody nobody knows
   for (const [name, width] of [["site", 1280], ["site-phone", 390]]) { const p = await open(width); for (const at of ["/", "/pricing", "/sign-in"]) { await p.goto(URL + at); await shot(`${name}${at.replace("/", "-")}`, p); await fits(`${name} ${at}`, p); } await p.close(); }
   await go("/"); await page.getByLabel("To", { exact: true }).selectOption("PL"); ok("the example follows the countries", (await page.locator(".demo-copies").innerText()).includes("KOTKAS") && !(await page.locator(".demo-copies").innerText()).includes("APUS")); await page.locator("#x-day").fill("2027-09-02"); ok("and the day", (await page.locator(".demo-copies").innerText()).includes("DIWASS"));

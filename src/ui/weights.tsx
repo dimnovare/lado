@@ -8,7 +8,7 @@ import { allowed, cleanPct, cleanSlackKg } from "@/core/slack";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
 import { SaysSaved, useSelfSave } from "./self-save";
-import { gone, Trash } from "./trash";
+import { UndoRows } from "./trash";
 
 type Typed = { kg: string; pct: string };
 type Bad = string[];
@@ -35,7 +35,10 @@ export function WeightRules({ usual, own, names, lang }: { usual: Typed; own: (T
         <SaysSaved says={says} keep={keep} lang={lang} />
       </form>
       <h3 className="mt-9 text-[21px]">{x.own}</h3><p className="soft mt-1 max-w-[62ch]">{x.ownLead}</p>
-      {own.length > 0 && <ul className="rows mt-4">{own.map((o) => <li key={o.name}><div className="row"><span className="min-w-0 flex-1 basis-[240px]"><b className="font-semibold">{o.name}</b><span className="soft small block">{x.both(o.kg, o.pct)}</span></span><Trash lang={lang} name={o.name} go={async () => { await dropSlack(o.name); gone(LANGS[lang].trash.removed(o.name), () => keepSlack(o.name, { kg: o.kg, pct: o.pct })); }} /></div></li>)}</ul>}
+      <UndoRows lang={lang} className="mt-4" items={own.map((o) => ({
+        id: o.name, name: o.name, go: async () => { await dropSlack(o.name); return () => keepSlack(o.name, { kg: o.kg, pct: o.pct }); },
+        row: <div className="row"><span className="min-w-0 flex-1 basis-[240px]"><b className="font-semibold">{o.name}</b><span className="soft small block">{x.both(o.kg, o.pct)}</span></span></div>,
+      }))} />
       <form className="mt-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const b = await keepSlack(name, one); setOneBad(b); if (!b.length) { setName(""); setOne(none); } }); }}>
         <label htmlFor="w-name" className="block font-semibold">{x.company}</label>
         <input id="w-name" required list="w-names" autoComplete="off" value={name} aria-invalid={oneBad.includes("name") || undefined} onChange={(e) => setName(e.target.value)} className="field mt-1 mb-4 max-w-[420px]" /><datalist id="w-names">{names.map((n) => <option key={n} value={n} />)}</datalist>

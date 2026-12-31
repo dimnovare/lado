@@ -6,7 +6,7 @@ import { ROLES, type Role } from "@/core/people";
 import type { People } from "@/db/people";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
-import { gone, Trash } from "./trash";
+import { Trash, type UndoRow, UndoRows } from "./trash";
 
 export function PeoplePanel({ lang, people, me, mine, can, address }: { lang: Lang; people: People; me: string; mine: string | null; can: boolean; address: string }) {
   const t = LANGS[lang].people, [said, add, busy] = useActionState(letSomebodyIn, null), [last, setLast] = useState(false), [wait, start] = useTransition();
@@ -14,20 +14,19 @@ export function PeoplePanel({ lang, people, me, mine, can, address }: { lang: La
   const pick = (name: string, value: string, on: (v: string) => void, none?: string) => <select aria-label={name} value={value} disabled={wait} onChange={(e) => on(e.target.value)} className="pick">{none && <option value="">{none}</option>}{ROLES.filter((r) => !none || r !== "owner").map((r) => <option key={r} value={r}>{t.roles[r][0]}</option>)}</select>;
   return (
     <>
-      <ul className="rows mt-7">
-        {people.in.map((p) => (
-          <li key={p.id} className="row"><Icon name="people" size={24} className="text-act" />
+      <UndoRows lang={lang} className="mt-7" items={[
+        ...people.in.map((p): UndoRow => ({ id: p.id, name: p.email, row: (
+          <div className="row"><Icon name="people" size={24} className="text-act" />
             <span className="min-w-0 flex-1 basis-[220px]"><b className="break-all">{p.email}</b>{p.id === me && <span className="soft"> ({t.you})</span>}<span className="soft block">{t.roles[p.role][1]}</span></span>
             {can ? <>{pick(`${t.role} ${p.email}`, p.role, (v) => change(p.id, v as Role))}<Trash lang={lang} name={p.email} label={t.remove} sure={`${t.removeSure}: ${p.email}?`} go={async () => setLast(!(await changePerson(p.id, null)))} /></> : <span className="tag tag-go">{t.roles[p.role][0]}</span>}
-          </li>
-        ))}
-        {people.asked.map((p) => (
-          <li key={p.email} className="row"><Icon name="wait" size={24} className="text-soft" />
+          </div>
+        ) })),
+        ...people.asked.map((p): UndoRow => ({ id: p.email, name: p.email, does: t.take, ...(can && { go: async () => { await takeBack(p.email); return () => askAgain(p.email, p.role); } }), row: (
+          <div className="row"><Icon name="wait" size={24} className="text-soft" />
             <span className="min-w-0 flex-1 basis-[220px]"><b className="break-all">{p.email}</b><span className="soft block">{t.asked}, {t.roles[p.role][0].toLocaleLowerCase(lang)}</span></span>
-            {can && <Trash lang={lang} name={p.email} label={t.take} go={async () => { await takeBack(p.email); gone(LANGS[lang].trash.removed(p.email), () => askAgain(p.email, p.role)); }} />}
-          </li>
-        ))}
-      </ul>
+          </div>
+        ) })),
+      ]} />
       <p role="alert" className="mt-2 font-semibold text-bad-ink">{last ? t.done.last : ""}</p>
       {can && (
         <>

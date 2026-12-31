@@ -5,14 +5,14 @@ One main table for waste loads. Data comes in in any form, a person answers what
     npm install
     npm run dev              # http://localhost:3500, only on this computer
     npm test                 # rules, cleaning, matching, database
-    npm run build && node test/click-through.mjs   # walks through the app like a person, EN and RU; name parts to run only them: person exchange papers russian russian-papers work trucks doors russian-work russian-money
+    npm run build && node test/click-through.mjs   # walks through the app like a person, EN and RU (SAYS=et: Estonian); name parts to run only them: person exchange papers russian russian-papers work trucks doors russian-work russian-money
 
 | Where | What |
 | --- | --- |
 | `src/core` | The rules, without screens or database: fields, reading files, matching columns, cleaning values, which register needs what, open questions and suggestions |
 | `src/db` | Tables and everything done with them. Every function takes the company and touches only its rows |
 | `src/app`, `src/ui` | The screens |
-| `src/text` | English and Russian. A missing Russian text does not compile |
+| `src/text` | English, Estonian and Russian. A missing text does not compile, and a test finds what was left in English |
 | `src/app/api/v1`, `src/app/live` | The doors for other programs: give loads, take loads, write back a register number, and the live table for Excel. `/api/v1/openapi.json` describes them |
 | `src/app/globals.css`, `src/app/parts.css` | The look: Carbon copy |
 | `drizzle` | Changes to the tables, run at start. After editing `src/db/schema.ts`: `npm run tables` |

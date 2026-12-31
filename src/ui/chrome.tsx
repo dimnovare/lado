@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { choose } from "@/app/actions";
 import type { Part } from "@/core/people";
-import { LANGS, type Lang } from "@/text";
+import { LANG_NAMES, LANGS, type Lang } from "@/text";
 import { dropDrafts } from "./draft";
 import { Icon } from "./icons";
 import { Slides, useAt } from "./moving";
@@ -72,7 +72,7 @@ export function LangPick({ lang, short }: { lang: Lang; short?: boolean }) {
   const [busy, start] = useTransition();
   return (
     <div className={short ? "langs langs-short" : "langs"} role="group" aria-label={LANGS[lang].language}>
-      {(short ? ([["en", "EN"], ["ru", "RU"]] as const) : ([["en", "English"], ["ru", "Русский"]] as const)).map(([v, name]) => <button key={v} type="button" lang={v} disabled={busy} aria-pressed={v === lang} onClick={() => start(() => choose("lang", v))}>{name}</button>)}
+      {LANG_NAMES.map(([v, name, brief]) => <button key={v} type="button" lang={v} disabled={busy} aria-pressed={v === lang} aria-label={short ? name : undefined} onClick={() => start(() => choose("lang", v))}>{short ? brief : name}</button>)}
     </div>
   );
 }

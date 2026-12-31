@@ -32,4 +32,4 @@ export function cleanSlackKg(v: Cell): number | null {
   const n = !s ? 0 : /^\d{1,4}$/.test(s) ? Number(s) : NaN;
   return n <= MOST.kg ? n : null;
 }
-export const showPct = (pct: number, lang: string) => new Intl.NumberFormat(lang === "ru" ? "ru-RU" : "en-IE", { maximumFractionDigits: 2 }).format(pct / 100);
+export const showPct = (pct: number, lang: string) => new Intl.NumberFormat(lang === "ru" ? "ru-RU" : lang === "et" ? "et-EE" : "en-IE", { maximumFractionDigits: 2 }).format(pct / 100);

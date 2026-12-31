@@ -11,7 +11,7 @@ const COUNTRIES = ["EE", "LV", "LT", "FI", "PL", "DE"], CODES = ["150101", "1501
 export function CopyDemo({ lang, names, day }: { lang: Lang; names: Record<string, string>; day: string }) {
   const t = LANGS[lang], x = t.site.demo, [v, setV] = useState({ from: "EE", to: "LV", code: "150101" as (typeof CODES)[number], kg: "22 040", day }), kg = cleanKg(v.kg);
   const load: LoadValues = { ...empty, date: v.day || null, fromCountry: v.from, toCountry: v.to, wasteCode: v.code, kg }, year = pakisYear(load), list: Register[] = [...registersFor(load), ...(year ? (["PAKIS"] as const) : [])];
-  const weight = (r: Register) => (kg === null ? "" : r === "KOTKAS" || r === "DIWASS" ? `${String(kg / 1000).replace(".", lang === "ru" ? "," : ".")} ${lang === "ru" ? "т" : "t"}` : `${showKg(kg)} ${lang === "ru" ? "кг" : "kg"}`);
+  const weight = (r: Register) => (kg === null ? "" : r === "KOTKAS" || r === "DIWASS" ? `${String(kg / 1000).replace(".", lang === "en" ? "." : ",")} ${lang === "ru" ? "т" : "t"}` : `${showKg(kg)} ${lang === "ru" ? "кг" : "kg"}`);
   const pick = (k: "from" | "to") => <select id={`x-${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })}>{COUNTRIES.map((c) => <option key={c} value={c}>{names[c]}</option>)}</select>;
   return (
     <div className="demo">

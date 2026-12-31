@@ -1,4 +1,4 @@
-import { countryName } from "@/text";
+import { countryName, isLang } from "@/text";
 import { showDate } from "@/core/clean";
 import type { Own } from "@/core/einvoice";
 import { sayIban } from "@/core/iban";
@@ -19,7 +19,7 @@ export const PAPER_LANGS = (Object.keys(WORDS) as PaperLang[]).map((k) => ({ key
 export const isPaperLang = (v: unknown): v is PaperLang => typeof v === "string" && Object.hasOwn(WORDS, v);
 
 export function SalePaper({ i, us, lang, first }: { i: Invoice; us: Own; lang: PaperLang; first: string | null }) {
-  const w = WORDS[lang], num = lang === "en" ? "en" : "ru", bare = (c: number) => sayMoney(c, num, "").trim(), rates = parts(i), home = countryName(us.country, lang === "ru" ? "ru" : "en");
+  const w = WORDS[lang], num = lang === "en" ? "en" : "ru", bare = (c: number) => sayMoney(c, num, "").trim(), rates = parts(i), home = countryName(us.country, isLang(lang) ? lang : "en");
   const why = [...new Set(i.lines.map((l: Line) => taxWords(l.tax, us.country, i.kind === "goods")).filter(Boolean))];
   const Who = ({ title, name, code, vat, at }: { title: string; name: string | null; code: string | null; vat: string | null; at: string }) => <div><h3>{title}</h3><p><b>{name}</b></p>{at && <p>{at}</p>}{code && <p>{w.code} {code}</p>}{vat && <p>{w.vat} {vat}</p>}</div>;
   return (
@@ -27,7 +27,7 @@ export function SalePaper({ i, us, lang, first }: { i: Invoice; us: Own; lang: P
       <header><h2>{i.creditOf ? w.credit : w.invoice} {i.number}</h2>{i.creditOf && first && <p>{w.to} {first}</p>}<dl><dt>{w.date}</dt><dd>{showDate(i.date!)}</dd>{!i.creditOf && i.due && <><dt>{w.due}</dt><dd>{showDate(i.due)}</dd></>}</dl></header>
       <div className="bill-who">
         <Who title={w.seller} name={us.name} code={us.code} vat={us.vatNo} at={[us.address, [us.zip, us.town].filter(Boolean).join(" "), home].filter(Boolean).join(", ")} />
-        <Who title={w.buyer} name={i.party} code={i.code} vat={i.vatNo} at={[i.address, i.country && countryName(i.country, lang === "ru" ? "ru" : "en")].filter(Boolean).join(", ")} />
+        <Who title={w.buyer} name={i.party} code={i.code} vat={i.vatNo} at={[i.address, i.country && countryName(i.country, isLang(lang) ? lang : "en")].filter(Boolean).join(", ")} />
       </div>
       <table><thead><tr><th scope="col">{w.what}</th><th scope="col">{w.qty}</th><th scope="col">{w.price}</th><th scope="col">{w.tax}</th><th scope="col">{w.sum}</th></tr></thead>
         <tbody>{i.lines.map((l, n) => <tr key={n}><td>{l.text}</td><td>{l.qty !== null && `${sayAmount(l.qty, num)} ${l.unit}`}</td><td>{l.price !== null && sayPrice(l.price, num)}</td><td>{l.rate} %</td><td>{bare(l.net)}</td></tr>)}</tbody>

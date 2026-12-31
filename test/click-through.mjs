@@ -1,21 +1,27 @@
-// Walks through LADO like a person: gives data in every way, answers the questions, sends loads, connects programs, in both languages.
+// Walks through LADO like a person: gives data in every way, answers the questions, sends loads, connects programs, in all languages.
 // Needs a finished build. Parts that do not need each other run side by side, each with its own empty database and port.
 //   npm run build && node test/click-through.mjs [part ...]
+// The parts called russian also walk in Estonian: SAYS=et node test/click-through.mjs russian russian-papers russian-work russian-money weights
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
+const IN = process.env.SAYS === "et" ? "et" : "ru";
+const OWN = {
+  ru: { name: "Русский", place: "Место погрузки", day: "Дата погрузки", on: "3 февраля 2027", add: "Внести", paper: "бумага", not: "Не сохранено: ", saved: "Сохранено.", leave: "Оставить как есть", there: "взвесили", at: /Вес у получателя/, limit: /изменена допустимая разница/ },
+  et: { name: "Eesti", place: "Laadimiskoht", day: "Laadimise kuupäev", on: "3. veebruar 2027", add: "Lisa tabelisse", paper: "paber", not: "Salvestamata: ", saved: "Salvestatud.", leave: "Jäta nii", there: "kaaluti", at: /Kaal saaja juures/, limit: /muutis lubatud kaaluvahet/ },
+}[IN];
 const SHOTS = "shots", wrong = [], only = process.argv.slice(2);
 if (!only.length) fs.rmSync(SHOTS, { recursive: true, force: true });
 fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
 
 /** who: the name of the company to begin with, "" for the practice company, null for nobody signed in. */
-async function part(title, port, walk, env = {}, who = "Kontroll OÜ") {
+async function part(title, portOf, walk, env = {}, who = "Kontroll OÜ") {
   if (only.length && !only.includes(title)) return;
-  const URL = `http://localhost:${port}`, DATA = `.data-check-${title}`, began = Date.now();
+  const port = portOf + (IN === "et" ? 40 : 0), URL = `http://localhost:${port}`, DATA = `.data-check-${title}${IN === "et" ? "-et" : ""}`, began = Date.now();
   const ok = (what, yes) => { if (!yes) wrong.push(`${title}: ${what}`); console.log(yes ? "ok   " : "WRONG", `${title}: ${what}`); };
   fs.rmSync(DATA, { recursive: true, force: true });
   const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port), "-H", "localhost"], { env: { ...process.env, OPENAI_API_KEY: "", OPENAI_BASE_URL: "", LADO_DATA: DATA, LADO_URL: URL, ...env }, stdio: ["ignore", "pipe", "pipe"] });
@@ -40,10 +46,10 @@ async function part(title, port, walk, env = {}, who = "Kontroll OÜ") {
   const go = async (path) => { const r = await page.goto(URL + path); await awake(page); return r; };
   const press = (name, o = {}, p = page) => p.getByRole("button", { name, ...o }).first().click();
   /** What is needed now and then stands behind three dots. */
-  const more = async (item, within = page) => { await within.getByRole("button", { name: /^(More|Ещё)(:|$)/ }).first().click(); await page.getByRole("menuitem", { name: item }).first().click(); };
+  const more = async (item, within = page) => { await within.getByRole("button", { name: /^(More|Ещё|Veel)(:|$)/ }).first().click(); await page.getByRole("menuitem", { name: item }).first().click(); };
   /** The bin sign. Most things go at once and can be taken back; only what cannot come back asks first. */
   const bin = (what, within = page) => within.getByRole("button", { name: what }).first().click();
-  const undo = async () => { await page.locator(".gone").getByRole("button", { name: /^(Undo|Отменить)/ }).click(); await page.locator(".gone .text-ok-ink").waitFor(); };
+  const undo = async () => { await page.locator(".gone").getByRole("button", { name: /^(Undo|Отменить|Võta tagasi)/ }).click(); await page.locator(".gone .text-ok-ink").waitFor(); };
   /** Leaves the place somebody types in, which is what saves it. */
   const away = () => page.evaluate(() => document.activeElement.blur());
   /** A page that is still being drawn answers 200 first and says afterwards that there is no such page. */
@@ -82,7 +88,7 @@ async function part(title, port, walk, env = {}, who = "Kontroll OÜ") {
     await p.waitForURL(/welcome/); if (name) { await p.locator("input[name=name]").fill(name); await press("Make the company", {}, p); } else await press("Open a practice company", {}, p);
     await p.waitForURL(/today|settings\/start/); return p;
   };
-  const russian = async () => { await page.locator("details.account summary").click(); await page.locator("details.account").getByRole("button", { name: "Русский" }).click(); await page.waitForFunction(() => document.documentElement.lang === "ru"); await page.keyboard.press("Escape"); };
+  const russian = async () => { await page.locator("details.account summary").click(); await page.locator("details.account").getByRole("button", { name: OWN.name }).click(); await page.waitForFunction((l) => document.documentElement.lang === l, IN); await page.keyboard.press("Escape"); };
   const company = async (index) => { await page.locator("details.account summary").click(); await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.ok()), page.locator("details.account ul").first().getByRole("button").nth(index).click()]); await page.waitForTimeout(300); };
   if (who !== null) await enter("person@example.com", who);
     await walk({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company });
@@ -100,11 +106,11 @@ const widths = async (pages, { URL, open, shot, fits, ok }) => {
     const p = await open(width);
     for (const [where, path] of pages) {
       await p.goto(URL + path);
-      if (name === "phone" || name === "wide" || (name === "tablet" && where === "loads")) await shot(`ru-${name}-${where}`, p);
+      if (name === "phone" || name === "wide" || (name === "tablet" && where === "loads")) await shot(`${IN}-${name}-${where}`, p);
       await p.evaluate(() => document.querySelectorAll("main details").forEach((d, i) => { if (i < 12) d.open = true; })); await p.waitForTimeout(80);
-      await fits(`ru ${name} ${where}`, p);
-      if (name === "phone" && ["sent", "send"].includes(where)) await shot(`ru-phone-${where}-open`, p);
-      if (width === 390 && !["help", "annex", "cmr", "sale"].includes(where)) { const left = (await p.locator("body").innerText()).match(/\b(the|load|loads|your|you|save|weight|not|and|by)\b/i); ok(`ru ${where}: no English left ${left ?? ""}`, !left || (where === "match" && /load/i.test(left[0]))); }
+      await fits(`${IN} ${name} ${where}`, p);
+      if (name === "phone" && ["sent", "send"].includes(where)) await shot(`${IN}-phone-${where}-open`, p);
+      if (width === 390 && !["help", "annex", "cmr", "sale"].includes(where)) { const left = (await p.locator("body").innerText()).match(/\b(the|load|loads|your|you|save|weight|not|and|by)\b/i); ok(`${IN} ${where}: no English left ${left ?? ""}`, !left || (where === "match" && /load/i.test(left[0]))); }
     }
   }));
 };
@@ -254,11 +260,11 @@ part("russian", 3593, async ({ URL, ctx, ok, open, page, h1, shot, go, press, mo
   await go("/settings/programs"); await page.locator("#who").fill("Excel"); await press("Make the key"); await press("I have copied it"); await go("/settings"); const way = await page.locator(".slips-in a").first().getAttribute("href"); await go("/loads");
   // Russian, at four widths next to each other
   await russian();
-  await go("/load/new"); await page.getByLabel("Место погрузки").fill("Новое место"); await page.getByLabel("Дата погрузки").fill("3 февраля 2027"); await press("Внести"); await page.waitForURL(/load\/\d/); const ruLoad = new globalThis.URL(page.url()).pathname;
+  await go("/load/new"); await page.getByLabel(OWN.place).first().fill("Новое место"); await page.getByLabel(OWN.day).fill(OWN.on); await press(OWN.add); await page.waitForURL(/load\/\d/); const ruLoad = new globalThis.URL(page.url()).pathname;
   await go("/give"); await press("Excel"); await page.waitForURL(/give\/\d/); const match = new globalThis.URL(page.url()).pathname;
   const pages = [["loads", "/loads"], ["give", "/give"], ["paste", "/give/paste"], ["google", "/give/google"], ["match", match], ["check", "/check"], ["load", ruLoad], ["sent", sent], ["send", "/send"], ["flow", "/settings"], ["way", way], ["companies", "/settings/companies"], ["pistrik", "/settings/out/pistrik"], ["pakis", "/settings/out/pakis"], ["kotkas", "/settings/out/kotkas"], ["keys", "/settings/programs"], ["help", "/settings/programs/help"]];
   await widths(pages, { URL, open, shot, fits, ok });
-  const phone = await open(360); await phone.goto(URL + sent); await phone.locator("#wasteCode").fill("бумага"); await phone.locator("#wasteCode").blur(); await phone.getByText("Не сохранено: ").first().waitFor(); await fits("a refused cell on a phone", phone); await phone.locator("#truck").fill("123 ABC"); await phone.locator("#truck").blur(); await phone.locator(".just").getByText("Сохранено.").waitFor(); await fits("a saved cell on a phone", phone); await phone.screenshot({ path: `${SHOTS}/russian-phone-saved.png` });
+  const phone = await open(360); await phone.goto(URL + sent); await phone.locator("#wasteCode").fill(OWN.paper); await phone.locator("#wasteCode").blur(); await phone.getByText(OWN.not).first().waitFor(); await fits("a refused cell on a phone", phone); await phone.locator("#truck").fill("123 ABC"); await phone.locator("#truck").blur(); await phone.locator(".just").getByText(OWN.saved, { exact: true }).waitFor(); await fits("a saved cell on a phone", phone); await phone.screenshot({ path: `${SHOTS}/russian-phone-saved.png` });
 }),
 
 part("papers", 3594, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter, russian, company }) => {
@@ -422,7 +428,7 @@ part("weights", 3603, async (tools) => {
   await one.getByLabel("Company").fill("Pavyzdys Plastikas UAB"); await one.getByRole("button", { name: "Add" }).click(); await one.getByText(/percent up to 10/).waitFor(); ok("a company with nothing typed is refused", true); await one.getByLabel("Percent of the load").fill("3"); await one.getByRole("button", { name: "Add" }).click(); await page.locator("#weights .rows b").filter({ hasText: "Pavyzdys" }).waitFor(); await shot("weights-own"); await fits("weights own");
   await go("/trucks"); ok("what was agreed with one company counts", (await rows()) === 0); await go("/settings/rules"); await bin(/^Throw away/, page.locator("#weights .rows")); await page.waitForFunction(() => !document.querySelector("#weights .rows")); await go("/trucks"); ok("and stops counting", (await rows()) === 1);
   await go(load); const at = `/load/${load.split("/").at(-1)}`; await russian(); await widths([["weights-list", "/trucks"], ["weights-load", at], ["weights-rules", "/settings/rules"]], tools);
-  await go("/trucks"); await press("Оставить как есть"); await page.waitForFunction(() => !document.querySelector("#off")); ok("left so, it is quiet", true); await go("/today"); ok("also on the first page", !(await page.locator(".job").filter({ hasText: "взвесили" }).count())); await go(load); ok("and the load remembers who weighed what", /Вес у получателя/.test(await page.locator("main").innerText())); await go("/money/books"); ok("the change of the limit is written down", /изменена допустимая разница/.test(await page.locator("main").textContent()));
+  await go("/trucks"); await press(OWN.leave); await page.waitForFunction(() => !document.querySelector("#off")); ok("left so, it is quiet", true); await go("/today"); ok("also on the first page", !(await page.locator(".job").filter({ hasText: OWN.there }).count())); await go(load); ok("and the load remembers who weighed what", OWN.at.test(await page.locator("main").innerText())); await go("/money/books"); ok("the change of the limit is written down", OWN.limit.test(await page.locator("main").textContent()));
 }, {}, ""),
 
 part("doors", 3600, async ({ URL, ctx, ok, open, page, h1, shot, go, press, more, bin, undo, nothing, away, says, alert, fits, enter }) => {

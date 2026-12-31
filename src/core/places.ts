@@ -25,6 +25,8 @@ for (const [code, names] of Object.entries(NAMES)) {
   BY_NAME.set(plain(names), code);
   for (const n of names.split(" ")) if (n.length > 2 && n !== "united" && n !== "kingdom") BY_NAME.set(plain(n), code);
 }
+// The full names as LADO itself writes them, and as neighbours do.
+for (const lang of ["en", "et", "ru", "lv", "lt", "pl", "de", "fi", "sv"]) { const name = new Intl.DisplayNames([lang], { type: "region" }); for (const c of COUNTRIES) BY_NAME.set(plain(name.of(c) ?? c), c); }
 BY_NAME.set("united kingdom", "GB");
 BY_NAME.set("the netherlands", "NL");
 

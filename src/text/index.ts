@@ -1,8 +1,13 @@
 import { COUNTRIES } from "@/core/places";
 import { en, type Text } from "./en";
+import { et } from "./et";
 import { ru } from "./ru";
 
-export const LANGS = { en, ru } as const;
+export const LANGS = { et, en, ru } as const;
+/** As people call their own language, in the order in which the languages are offered. */
+export const LANG_NAMES: [Lang, string, string][] = [["et", "Eesti", "ET"], ["en", "English", "EN"], ["ru", "Русский", "RU"]];
+/** How this language writes dates and numbers. */
+export const LOCALE: Record<Lang, string> = { et: "et-EE", en: "en-GB", ru: "ru-RU" };
 export type Lang = keyof typeof LANGS;
 export const isLang = (v: unknown): v is Lang => typeof v === "string" && v in LANGS;
 

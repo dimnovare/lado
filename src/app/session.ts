@@ -13,7 +13,8 @@ import { isLang, LANGS, type Lang } from "@/text";
 /** The language chosen before; otherwise the one the browser asks for. */
 export const language = cache(async (): Promise<{ lang: Lang; t: (typeof LANGS)[Lang] }> => {
   const said = (await cookies()).get("lang")?.value;
-  const lang: Lang = isLang(said) ? said : /^\s*(ru|be|kk)\b/i.test((await headers()).get("accept-language") ?? "") ? "ru" : "en";
+  if (isLang(said)) return { lang: said, t: LANGS[said] };
+  const asks = (await headers()).get("accept-language") ?? "", lang: Lang = /^\s*et\b/i.test(asks) ? "et" : /^\s*(ru|be|kk)\b/i.test(asks) ? "ru" : "en";
   return { lang, t: LANGS[lang] };
 });
 

@@ -1,0 +1,22 @@
+import type { siteEn } from "./site";
+
+export const siteEt: typeof siteEn = {
+  site: {
+    pricing: "Hinnad", open: "Ava LADO", foot: "üks koht jäätmefirma tööks", maker: "Tehtud Eestis, Diip Solutions.", start: "Alusta harjutusandmetega", signIn: "Logi sisse", startNote: "Väljamõeldud ettevõte kolme nädala tööga. Sinu andmeid pole vaja.", title: "LADO, üks koht jäätmefirma tööks", about: "Veod tabelitest, dokumentidest ja fotodelt, koopia valmis igale Eesti, Läti ja EL-i jäätmeregistrile.",
+    hero: "Kirjuta vedu üles üks kord. Iga register saab oma koopia.", lead: "LADO loeb sinu tabeleid, veokirju ja fotosid. Ta küsib ainult seda, mis on puudu, ja paneb iga veo valmis KOTKASe, PISTRIKu, APUSe, DIWASSi ja PAKISe jaoks.",
+    demo: { title: "Proovi: muuda midagi", from: "Kust", to: "Kuhu", code: "Jäätmekood", kg: "Kaal, kg", day: "Päev", copies: (n) => (n === 0 ? "Ükski register seda vedu ei taha" : n === 1 ? "Üks koopia" : `${n} koopiat`), year: (y) => `${y}. aasta failis`, note: "Samad reeglid töötavad ka LADOs. Milline register vedu tahab, sõltub riikidest, päevast ja jäätmest.", codes: { "150101": "Papp", "150102": "Plastpakend", "191201": "Sorteeritud paber", "170405": "Raud ja teras" } },
+    way: { title: "Kuidas päev kulgeb", steps: [["Sina annad", "Exceli tabeli, foto veokirjast, vedaja e-kirja või faili kaalult. Mis tahes kujul, kõik ühte kohta."], ["LADO küsib", "Mis on selge, täidetakse. Mis ei ole selge, läheb kollaseks ja küsib ühe küsimuse. Vastus jääb järgmise veo jaoks meelde."], ["Koopiad on valmis", "Igal registril on oma koopia oma väljade ja ühikutega. Vajutad väärtusele, et see kopeerida, või võtad faili. Otseühendused lisanduvad ühe registri kaupa."]] },
+    more: { title: "Samad veod teevad ära ka ülejäänud töö", lead: "Alusta registritest. Järgmise osa lülita sisse siis, kui tahad.", rows: [
+      ["Autod ja tehingud", "Hind lepitakse kokku üks kord. Autod liiguvad edasi ise, kui saabub kaal või dokument. Juht saadab foto lingi kaudu, ilma kontota."],
+      ["Ladu", "Sellest, mis tuli ja mis läks, on näha, mis on platsil ja kui palju luba lubab."],
+      ["Arved ja pank", "Iga arvet võrreldakse oma veoga: kaal, hind, transport. Sina vaatad ainult seda, mis erineb. LADO teeb pangale faili, allkirja annad pangas."],
+      ["Raamatupidamine", "Kanded ja käibedeklaratsiooni mustand tulevad arvetest ja pangast. Raamatupidaja kontrollib, mitte ei trüki."]] },
+    calm: { title: "Mida LADO kunagi ei tee", rows: [["Ta ei arva huupi", "Milles ta kindel ei ole, seda ta küsib. Mida ta ise täitis, seda saad vaadata ja muuta."], ["Ta ei maksa ega saada ilma sinuta", "Maksed allkirjastad oma pangas. Kirjad lähevad välja sinu enda postiprogrammist."], ["Ta ei hoia sinu andmeid ainult endale", "Iga tabeli saad millal tahes Excelisse."]] },
+    end: "Vaata harjutusandmetega", prices: {
+      title: "Hinnad", lead: "Vali, mida vajad. Kõik sinu inimesed on hinna sees.", month: "kuus", vat: "Hinnad on käibemaksuta.", always: "Alati hinna sees", with: (name) => `Koos osaga ${name}`, loads: "Vedusid kuus", papers: "Loetud dokumente ja arveid kuus", upTo: (n) => `kuni ${n}`, total: "Kokku", inside: (loads, papers) => `Hinna sees on ${loads} vedu ja ${papers} loetud dokumenti kuus.`, over: (a, x, b, y) => `Iga järgmine ${a} vedu ${x} €, iga järgmine ${b} dokumenti ${y} €.`,
+      parts: { registers: ["Registrid", "Veod mis tahes failist, dokumendid ja fotod, küsimused, koopiad viiele registrile"], trucks: ["Autod ja tehingud", "Hinnad, planeerimine, autode tahvel, link juhtidele"], stock: ["Ladu", "Mis on platsil, loa piirid, ülelugemine, sorteerimine"], invoices: ["Arved ja pank", "Lugemine ja võrdlemine, müügiarved, fail pangale, väljavõtted"], books: ["Raamatupidamine", "Kanded, kontod, käibedeklaratsiooni mustand, kuu sulgemine"] },
+      once: "Abi, mille eest maksad siis, kui vajad", from: (n) => `alates ${n} €`, per: (n) => `${n} € vedu`, services: { setup: ["Käivitamine", "Toome sisse sinu tabelid, ettevõtted ja reeglid ning näitame inimestele, kuidas kõik käib"], connect: ["Teise programmi ühendamine", "Kaal, vana andmebaas, raamatupidamisprogramm"], done: ["Teeme aruanded sinu eest", "Sina annad dokumendid, meie sisestame veod registritesse"] },
+      ask: "Küsi hinda", askText: "Kirjuta, mitu vedu sul kuus on ja mida sa enam käsitsi trükkida ei taha. Vastame hinnaga.", proposal: "Ainult selles arvutis: need hinnad on ettepanek ja veebis neid enne kokkulepet ei näidata.", go: "Alusta harjutusandmetega",
+    },
+  },
+};

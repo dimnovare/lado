@@ -3,10 +3,10 @@ import { sayIban } from "@/core/iban";
 import { difference, type Finding } from "@/core/invoice";
 import { sayAmount, sayMoney, sayPrice } from "@/core/money";
 import type { Invoice } from "@/db/money";
-import { LANGS, type Lang } from "@/text";
+import { LANGS, LOCALE, type Lang } from "@/text";
 
 export const day = (d: string | null | undefined) => (d ? showDate(d) : "");
-export const monthName = (m: string, lang: Lang) => { const s = new Date(`${m}-01T00:00:00Z`).toLocaleDateString(lang === "ru" ? "ru-RU" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).replace(/\s*г\.$/, ""); return s[0].toUpperCase() + s.slice(1); };
+export const monthName = (m: string, lang: Lang) => { const s = new Date(`${m}-01T00:00:00Z`).toLocaleDateString(LOCALE[lang], { month: "long", year: "numeric", timeZone: "UTC" }).replace(/\s*г\.$/, ""); return s[0].toUpperCase() + s.slice(1); };
 /** "80 € more", with the word of the language. */
 export const moreOf = (cents: number, lang: Lang, currency = "EUR") => { const b = LANGS[lang].bill; return `${sayMoney(Math.abs(cents), lang, currency)} ${cents > 0 ? b.more$ : b.less$}`; };
 

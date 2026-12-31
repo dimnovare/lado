@@ -6,7 +6,6 @@ import { db } from "@/db";
 import { listOwnSlacks } from "@/db/slack";
 import { known, listRules } from "@/db/work";
 import { countryList } from "@/text";
-import { Tabs } from "@/ui/chrome";
 import { RulesPanel } from "@/ui/rules-panel";
 import { show } from "@/ui/show";
 import { WeightRules } from "@/ui/weights";
@@ -19,7 +18,6 @@ export default async function Page() {
   const base = await db(), money = may("money") && (prefs.parts.includes("trucks") || prefs.parts.includes("invoices")), typed = (s: { kg: number; pct: number }) => ({ kg: String(s.kg), pct: showPct(s.pct, lang) });
   return (
     <>
-      <Tabs lang={lang} />
       <div className="max-w-[900px]">
         <h1>{t.rules.title}</h1>
         <p className="lead">{t.rules.lead}</p>

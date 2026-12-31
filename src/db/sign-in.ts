@@ -10,6 +10,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { cleanEmail } from "@/core/people";
+import { isLang } from "@/text";
 import { db } from "./index";
 import { sendCode } from "./letters";
 import { letIn, within } from "./people";
@@ -54,10 +55,11 @@ const make = async () => betterAuth({
   databaseHooks: { session: { create: { after: async (s) => { const base = await db(), [who] = await base.select().from(schema.user).where(eq(schema.user.id, s.userId)); if (who) await letIn(base, who); } } } },
   plugins: [emailOTP({
     otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: "hashed",
-    async sendVerificationOTP({ email, otp, type }) {
+    async sendVerificationOTP({ email, otp, type }, ctx) {
       if (type !== "sign-in") return;
       if (isLocal()) { localCodes().set(email.toLowerCase(), otp); return; }
-      await sendCode(email, otp);
+      const said = ctx?.headers?.get("x-lado-lang");
+      await sendCode(email, otp, isLang(said) ? said : "en");
     },
   })],
 });

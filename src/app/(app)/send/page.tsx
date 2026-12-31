@@ -31,7 +31,7 @@ export default async function Page() {
   );
 
   return (
-    <div className="mx-auto max-w-[1040px]">
+    <div className="max-w-[1040px]">
       <h1>{t.send.title(ready)}</h1>
       <p className="lead">{t.send.lead}</p>
       <div className="mt-7 grid gap-3">

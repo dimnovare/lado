@@ -23,5 +23,5 @@ export async function noteFault(err: unknown, place: string): Promise<void> {
   } catch { // the database itself is the fault: one letter an hour
     if (Date.now() - (kept.ladoTold ?? 0) > 3_600_000) { kept.ladoTold = Date.now(); tell = true; }
   }
-  if (tell && to) await sendLetter({ to, subject: `LADO: ${what}`.slice(0, 120), text: `${what}\n\n${place}\n\nThe same fault is told once a day. The table "faults" counts how often it came.` }).catch(() => false);
+  if (tell && to) await sendLetter({ to, subject: `LADO: ${what}`.slice(0, 120), lang: "en", short: place, title: "Something went wrong in LADO", lines: [what, place], foot: [`The same fault is told once a day. The table "faults" counts how often it came.`] }).catch(() => false);
 }

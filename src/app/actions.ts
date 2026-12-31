@@ -21,10 +21,11 @@ import { db } from "@/db";
 import { putKnown, takeFile, type Taken } from "@/db/door";
 import { invoiceOf } from "@/db/money";
 import { makeKey, MAYS, removeKey, type May } from "@/db/keys";
+import { isWayBack } from "@/core/find";
 import { putBack, throwPaper as binPaper } from "@/db/bin";
 import { addPaper, freePaper, getPaper, placeWaiting, savePrefs, settlePaper } from "@/db/papers";
 import { readerReady, readPaper, readWaiting } from "@/db/reading";
-import { addLoad, cleanSame, confirmValue, finishCompanies, finishImport, getImport, getSource, listOutlets, removeImport, removeRule, removeSource, saveCard, saveExtra, saveLoad, saveOutlet, saveRecord, saveRule, saveSource, startImport, type Counts, type Origin } from "@/db/work";
+import { addLoad, cleanSame, confirmValue, finishCompanies, finishImport, getImport, getSource, listOutlets, listRules, removeImport, removeRule, removeSource, saveCard, saveExtra, saveLoad, saveOutlet, saveRecord, saveRule, saveSource, startImport, type Counts, type Origin } from "@/db/work";
 import { fillPractice } from "@/db/practice";
 import { foundCompany, invite, setDomain, setRole, uninvite } from "@/db/people";
 import { address, isLocal } from "@/db/sign-in";
@@ -222,23 +223,29 @@ export async function unsettle(id: number) {
   done();
   redirect(`/paper/${number(id)}`);
 }
-export async function throwPaper(id: number) {
+/** Into the bin. Says where it lies there, so that it can be taken back at once, and which page is about it now. */
+export async function throwPaper(id: number): Promise<{ bin: number; to: string } | null> {
   const { db, company, who } = await here();
   const p = await getPaper(db, company, number(id)), invoice = p && (await invoiceOf(db, company, p.id));
   // The paper behind an invoice stays as long as the invoice does.
   if (invoice) redirect(`/money/${invoice}`);
-  await binPaper(db, company, number(id), who);
+  const bin = await binPaper(db, company, number(id), who);
   done();
-  redirect(p?.loadId ? `/load/${p.loadId}` : "/papers");
+  return bin ? { bin, to: p?.loadId ? `/load/${p.loadId}` : "/papers" } : null;
 }
 /** Papers come back by the right that throws them away, invoices by theirs. */
 export async function takeFromBin(id: number): Promise<"there" | null> {
+  const back = await bringBack(id);
+  if (back === "there") return back;
+  redirect(back ?? "/bin");
+}
+/** The same for "Undo": says where the thing is now, and whoever asks decides whether to go there. */
+export async function bringBack(id: number): Promise<string | null> {
   const { user, company, may } = await session(), what = [...(may("loads") ? (["paper"] as const) : []), ...(may("approve") ? (["invoice"] as const) : [])];
   if (!what.length) redirect("/no-right");
   const back = await putBack(await db(), company.id, number(id), what, user.email);
   done();
-  if (back === "there") return back;
-  redirect(back ? (back.what === "paper" ? `/paper/${back.id}` : `/money/${back.id}`) : "/bin");
+  return back === "there" ? back : back ? (back.what === "paper" ? `/paper/${back.id}` : `/money/${back.id}`) : null;
 }
 export async function readAgain(id: number) {
   const { db, company } = await here();
@@ -246,11 +253,13 @@ export async function readAgain(id: number) {
   done();
 }
 /** Only a clear yes on the page with the explanation switches it on. */
-export async function setReader(on: boolean) {
+export async function setReader(on: boolean, back: string | null = null) {
   const { db, company } = await here("company");
   await savePrefs(db, company, { reader: on === true && readerReady() });
   if (on === true) after(() => readWaiting(db, company));
   done();
+  const to = isWayBack(back);
+  if (to) redirect(to);
 }
 export async function saveForPapers(id: number, typed: Partial<Record<string, string>>) {
   const { db, company } = await here();
@@ -269,10 +278,12 @@ export async function addRule(r: { field: string; value: string; thenField: stri
   if ("filled" in got) done();
   return got;
 }
-export async function dropRule(id: number) {
-  const { db, company } = await here();
+/** Gives the rule back as it was, so that it can be made again when it went by mistake. */
+export async function dropRule(id: number): Promise<{ field: string; value: string; thenField: string; thenValue: string } | null> {
+  const { db, company } = await here(), was = (await listRules(db, company)).find((r) => r.id === number(id));
   await removeRule(db, company, number(id));
   done();
+  return was ? { field: was.field, value: was.value, thenField: was.thenField, thenValue: was.thenValue } : null;
 }
 export async function saveStart(said: { work: string[]; uses: string[] }) {
   const { db, company } = await here("company");
@@ -313,6 +324,13 @@ export async function letSomebodyIn(_: InviteState, form: FormData): Promise<Inv
 export async function takeBack(email: string) {
   const { db, company } = await here("company");
   await uninvite(db, company, String(email).slice(0, 200));
+  done();
+}
+/** An invitation that was taken back by mistake. */
+export async function askAgain(email: string, role: Role) {
+  if (!isRole(role)) return;
+  const { db, company } = await here("company");
+  await invite(db, company, String(email).slice(0, 200), role);
   done();
 }
 /** role null takes the person out of the company. */

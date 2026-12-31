@@ -1,0 +1,1 @@
+ALTER TABLE "prefs" ADD COLUMN "theirs" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -7,11 +7,11 @@ import type { Key, May } from "@/db/keys";
 import { showDate } from "@/core/clean";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
-import { More } from "./more";
+import { Trash } from "./trash";
 
 const KINDS: May[] = ["table", "give", "take", "look", "help"];
 
-export function KeysPanel({ keys, lang, first = "table" }: { keys: Key[]; lang: Lang; first?: May }) {
+export function KeysPanel({ keys, lang, first = "table", local }: { keys: Key[]; lang: Lang; first?: May; /** a practice version, which nobody else can reach */ local: boolean }) {
   const t = LANGS[lang].keys, copy = LANGS[lang].load, help = LANGS[lang].assist;
   const [may, setMay] = useState<May>(first), [name, setName] = useState(""), [bad, setBad] = useState(false), [fresh, setFresh] = useState<{ secret: string; may: May } | null>(null), [copied, setCopied] = useState(false), [busy, start] = useTransition();
   return (
@@ -21,7 +21,7 @@ export function KeysPanel({ keys, lang, first = "table" }: { keys: Key[]; lang: 
           {keys.map((k) => (
             <li key={k.id}><div className="row">
               <span className="min-w-0 flex-1 basis-[260px]"><b className="break-words">{k.name}</b><span className="soft small block">{t.may[k.may]}, {k.usedAt ? t.used(showDate(k.usedAt.slice(0, 10))) : t.unused}</span></span>
-              <More lang={lang} of={k.name} items={[{ icon: "bin", text: t.takeAway, sure: t.sure, yes: t.yes, go: () => takeKey(k.id) }]} />
+              <Trash lang={lang} name={k.name} label={t.takeAway} sure={`${k.name}: ${t.sure}`} yes={t.yes} go={() => takeKey(k.id)} />
             </div></li>
           ))}
         </ul>
@@ -35,7 +35,7 @@ export function KeysPanel({ keys, lang, first = "table" }: { keys: Key[]; lang: 
             <button type="button" className="btn" onClick={async () => { try { await navigator.clipboard.writeText(fresh.secret); setCopied(true); } catch { setCopied(false); } }}><Icon name={copied ? "tick" : "copy"} size={20} />{copied ? copy.copied : copy.copy}</button>
             <button type="button" className="link link-tall" onClick={() => { setFresh(null); setCopied(false); }}>{t.done}</button>
           </div>
-          {fresh.may === "table" && <><p className="mt-4 max-w-[68ch]">{t.excel}</p><p className="mt-2 max-w-[68ch]">{t.sheets}</p></>}
+          {fresh.may === "table" && <><p className="mt-4 max-w-[68ch]">{t.excel}</p><p className="mt-2 max-w-[68ch]">{local ? t.sheets : t.sheetsIn}</p></>}
           {(fresh.may === "look" || fresh.may === "help") && <p className="mt-4 max-w-[68ch]">{help.address}: <code className="font-mono break-all">{location.origin}/api/mcp</code>. {help.where}</p>}
           <p className="soft mt-3 max-w-[68ch]">{t.secret}</p>
         </section>

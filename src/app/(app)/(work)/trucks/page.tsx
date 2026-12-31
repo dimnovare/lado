@@ -13,7 +13,6 @@ import { listCards, listLoads } from "@/db/work";
 import { routeOf } from "@/ui/bits";
 import { showWeight } from "@/ui/show";
 import { GiveFile } from "@/ui/give-file";
-import { LoadTabs } from "@/ui/load-tabs";
 import { OffWeights } from "@/ui/off-weights";
 import { today } from "@/ui/picks";
 import { Arrived, LoadedForm, TruckForm, TruckMenu } from "@/ui/truck-panel";
@@ -49,7 +48,6 @@ export default async function Page({ searchParams }: PageProps<"/trucks">) {
   };
   return (
     <>
-      <LoadTabs lang={lang} on="/trucks" papers={may("approve")} />
       <h1>{x.title}</h1><p className="lead">{x.lead}</p>
       {office && prefs.parts.includes("deals") && <p className="mt-3"><Link href="/deals" className="link link-tall">{x.plan}</Link></p>}
       {off.length > 0 && <section id="off" className="mt-8 mb-12 scroll-mt-6"><h2>{t.weights.off} <span className="soft font-normal">{off.length}</span></h2><p className="soft mt-1 max-w-[70ch]">{t.weights.offLead}</p><OffWeights list={q.all === "off" ? off : off.slice(0, PAGE)} cards={cards} office={office} lang={lang} />{off.length > PAGE && q.all !== "off" && <Link href="/trucks?all=off#off" className="btn btn-quiet btn-small mt-3">{x.more(off.length - PAGE)}</Link>}</section>}

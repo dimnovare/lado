@@ -29,7 +29,7 @@ export function StartForm({ lang, work: w0, uses: u0, countries, country }: { la
         <h2>{t.plan}</h2>
         {uses.length + work.length === 0 ? <p className="soft mt-2">{t.planNone}</p> : (
           <>
-            {uses.length > 0 && <ul className="rows mt-4 max-w-[900px]">{TOOLS.filter((k) => uses.includes(k)).map((k) => <li key={k}><Link href={TOOL_HREF[k]} className="row"><Icon name={ICON[k]} size={26} className="text-act" /><span className="min-w-0 flex-1 basis-[260px]"><b>{t.tools[k]}</b><span className="soft block">{t.ways[k]}</span></span><span className={`tag ${TOOL_HREF[k] === "/settings/folder" ? "tag-off" : "tag-ok"}`}>{TOOL_HREF[k] === "/settings/folder" ? t.online : t.today}</span></Link></li>)}</ul>}
+            {uses.length > 0 && <ul className="rows mt-4 max-w-[900px]">{TOOLS.filter((k) => uses.includes(k)).map((k) => <li key={k}><Link href={TOOL_HREF[k]} className="row"><Icon name={ICON[k]} size={26} className="text-act" /><span className="min-w-0 flex-1 basis-[260px]"><b>{t.tools[k]}</b><span className="soft block">{t.ways[k]}</span></span><span className="tag tag-ok">{t.today}</span></Link></li>)}</ul>}
             {also.map((a) => <p key={a} className="mt-4 max-w-[72ch]">{a}</p>)}
           </>
         )}

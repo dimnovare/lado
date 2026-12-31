@@ -19,7 +19,7 @@ import { companyLoads, openPapers, session } from "@/app/session";
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.nav.ask });
 
 export default async function Page({ searchParams }: PageProps<"/check">) {
-  const [{ t, lang, company }, loads, papers, q] = await Promise.all([session(), companyLoads(), openPapers(), searchParams]);
+  const [{ t, lang, company, may }, loads, papers, q] = await Promise.all([session(), companyLoads(), openPapers(), searchParams]);
   const one = Number(q.load) || 0;
   const mine = one ? loads.filter((l) => l.id === one) : loads;
   // What is missing in the loads first: the route decides which registers want to know about the companies.
@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: PageProps<"/check">) {
 
   if (n >= all.length) {
     return (
-      <section className="mx-auto max-w-[640px] py-6 md:py-14">
+      <section className="empty">
         <h1>{all.length ? t.ask.skipped(all.length) : one ? t.ask.doneOne : loads.length ? t.ask.done : t.loads.empty}</h1>
         {!all.length && !one && <p className="mt-4 text-[20px]">{loads.length ? t.ask.doneText : t.loads.emptyText}</p>}
         <div className="mt-8 flex flex-wrap gap-3">
@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: PageProps<"/check">) {
   const now = all[n];
   if ("words" in now) {
     const prefs = await getPrefs(await db(), company.id);
-    return <><Progress left={all.length - n} total={all.length} lang={lang} /><PaperCheck paper={now} loads={loads} lang={lang} to={null} find="" reads={prefs.reader && readerReady() ? "on" : "off"} next="check" skip={link(n + 1)} /></>;
+    return <><Progress left={all.length - n} total={all.length} lang={lang} /><PaperCheck paper={now} loads={loads} lang={lang} to={null} find="" self={false} owner={may("company")} others={papers.length - 1} reads={prefs.reader && readerReady() ? "on" : "off"} next="check" skip={link(n + 1)} /></>;
   }
   if (!("field" in now)) return <CompanyQuestion q={now} left={all.length - n} total={all.length} skip={link(n + 1)} />;
   const { load, field, why, suggestion, inFile, alsoFills } = await prepareQuestion(await db(), company.id, loads, now);
@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: PageProps<"/check">) {
   const because = !r ? "" : r.key === "town" ? t.ask.town : r.key === "same" ? t.ask.same(r.n!, r.of!, r.by!.map((f) => t.field[f].toLocaleLowerCase(lang)).join(t.ask.and)) : r.key === "scales" ? t.ask.scales : "";
   const always = why === "missing" ? offer(field, load) : null, keeps = why === "heavy" || why === "scales";
   return (
-    <div className="mx-auto max-w-[1040px]">
+    <div className="max-w-[1040px]">
       <Progress left={all.length - n} total={all.length} lang={lang} />
       <div className="beside">
         <section className="ask">
@@ -83,7 +83,7 @@ export default async function Page({ searchParams }: PageProps<"/check">) {
 async function CompanyQuestion({ q, left, total, skip }: { q: CardQuestion; left: number; total: number; skip: string }) {
   const { t, lang, company } = await session(), card = (await listCards(await db(), company.id)).get(partyKey(q.name));
   return (
-    <div className="mx-auto max-w-[1040px]">
+    <div className="max-w-[1040px]">
       <Progress left={left} total={total} lang={lang} />
       <div className="beside">
         <section className="ask">

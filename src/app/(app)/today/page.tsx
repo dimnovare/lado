@@ -17,7 +17,7 @@ const GO: Record<Thing["key"], [string, IconName]> = { questions: ["/check", "as
 export default async function Page() {
   const [{ t, lang, company, prefs, may }, loads, papers] = await Promise.all([session(), companyLoads(), openPapers()]), x = t.today;
   const now = await things(await db(), company, loads, papers.length, { parts: prefs.parts, loads: may("loads"), approve: may("approve"), money: may("money") });
-  if (!loads.length && !papers.length && !now.list.length) return <section className="mx-auto max-w-[640px] py-6 md:py-14"><h1>{x.begin}</h1><p className="mt-4 text-[20px]">{x.beginText}</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/give" className="btn">{t.nav.give}</Link><PracticeButton label={t.loads.example} /></div></section>;
+  if (!loads.length && !papers.length && !now.list.length) return <section className="empty"><h1>{x.begin}</h1><p className="mt-4 text-[20px]">{x.beginText}</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/give" className="btn">{t.nav.give}</Link><PracticeButton label={t.loads.example} /></div></section>;
   const money = (n: number) => sayMoney(n, lang);
   const says = (o: Thing) => {
     switch (o.key) {

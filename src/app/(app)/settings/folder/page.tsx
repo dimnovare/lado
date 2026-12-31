@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { session } from "@/app/session";
+import { isLocal } from "@/db/sign-in";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.folder.title });
 
@@ -24,7 +25,7 @@ export default async function Page() {
       <code className="code mt-3">{`powershell -ExecutionPolicy Bypass -File lado-folder.ps1 -Folder "C:\\Scales\\Reports" -Lado "${at}" -Watch`}</code>
       <p className="soft mt-2">{x.runHint}</p>
       <ul className="mt-7 grid gap-2.5">{x.facts.map((f) => <li key={f} className="flex gap-3"><Icon name="tick" size={22} className="mt-1 text-act" /><span className="max-w-[68ch]">{f}</span></li>)}</ul>
-      <p className="soft mt-6 max-w-[68ch]">{x.local}</p>
+      {isLocal() && <p className="soft mt-6 max-w-[68ch]">{x.local}</p>}
     </div>
   );
 }

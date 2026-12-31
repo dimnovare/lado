@@ -12,7 +12,7 @@ import { showCode, showDate } from "@/core/clean";
 import { cleanPct, cleanSlackKg } from "@/core/slack";
 import { settleTax } from "@/core/vat";
 import type { Own } from "@/core/einvoice";
-import { accept, addAccount, addHand, closeMonth, creditSale, decide, freeRow, insertSale, moneyBook, openMonth, orderPayments, ownOf, payFor, removeHand, removeInvoice, rowAccount, saveInvoice, saveOwn, takeInvoice, unorder, writeSale } from "@/db/money";
+import { accept, addAccount, saveTheirs, addHand, closeMonth, creditSale, decide, freeRow, insertSale, moneyBook, openMonth, orderPayments, ownOf, payFor, removeHand, removeInvoice, rowAccount, saveInvoice, saveOwn, takeInvoice, unorder, writeSale } from "@/db/money";
 import { savePrefs } from "@/db/papers";
 import { saveSlack } from "@/db/slack";
 import { setPrices } from "@/db/deals";
@@ -34,7 +34,8 @@ export async function yesToAll(ids: number[]): Promise<void> {
   done();
 }
 export async function acceptFinding(id: number, which: string): Promise<void> { const { db, company, who } = await here("approve"); await accept(db, company, number(id), String(which), who); done(); }
-export async function dropInvoice(id: number): Promise<void> { const { db, company, who } = await here("approve"); const gone = await removeInvoice(db, company, number(id), who); done(); if (gone) redirect("/money"); }
+/** Into the bin. Says where it lies there, so that it can be taken back at once. */
+export async function dropInvoice(id: number): Promise<{ bin: number; to: string } | null> { const { db, company, who } = await here("approve"), bin = await removeInvoice(db, company, number(id), who); done(); return bin ? { bin, to: "/money" } : null; }
 
 export type FormSaid = { bad: string[] } | { stop: "closed" | "paid" | "ordered" } | null;
 export async function editInvoice(id: number, typed: unknown): Promise<FormSaid> {
@@ -116,6 +117,7 @@ export async function writeEntry(typed: { date: string; text: string; moves: { a
 }
 export async function dropEntry(id: number): Promise<void> { const { db, company, who } = await here("money"); await removeHand(db, company, number(id), who); done(); }
 export async function makeAccount(a: { code: string; name: string; kind: AccountKind }): Promise<boolean> { const { db, company } = await here("money"), ok = await addAccount(db, company, { code: String(a.code), name: String(a.name), kind: a.kind }); done(); return ok; }
+export async function keepTheirs(typed: Record<string, string>): Promise<string[]> { const { db, company } = await here("money"), bad = await saveTheirs(db, company, Object.fromEntries(Object.entries(typed ?? {}).slice(0, 200).map(([k, v]) => [k, String(v)]))); if (!bad.length) done(); return bad; }
 export async function closeBooks(month: string): Promise<boolean> { const { db, company, who } = await here("money"), ok = await closeMonth(db, company, String(month), who); done(); return ok; }
 export async function openBooks(): Promise<void> { const { db, company, who } = await here("money"); await openMonth(db, company, who); done(); }
 

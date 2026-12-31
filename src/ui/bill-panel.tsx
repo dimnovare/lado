@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { bringBack } from "@/app/actions";
 import { acceptFinding, dropInvoice, sayInvoice, yesToAll, type Said } from "@/app/money-actions";
 import type { InvoiceStep } from "@/core/invoice";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
-import { More } from "./more";
+import { ToBin } from "./trash";
 
 export function YesAll({ ids, label }: { ids: number[]; label: string }) {
   const [busy, start] = useTransition();
@@ -14,11 +15,11 @@ export function YesAll({ ids, label }: { ids: number[]; label: string }) {
 
 export type Asked = { tag: string; words: string; canAccept: boolean };
 /** What should happen with an invoice. Yes is open only when every yellow question has an answer. */
-export function BillPanel({ id, lang, step, asks, looks, mail, noteText, canDrop, open }: { id: number; lang: Lang; step: InvoiceStep; asks: Asked[]; looks: string[]; mail: string; noteText: string | null; canDrop: boolean; open: string }) {
+export function BillPanel({ id, lang, step, asks, looks, mail, noteText, canDrop, open, name }: { id: number; name: string; lang: Lang; step: InvoiceStep; asks: Asked[]; looks: string[]; mail: string; noteText: string | null; canDrop: boolean; open: string }) {
   const t = LANGS[lang], b = t.bill, [busy, start] = useTransition(), [no, setNo] = useState(false), [why, setWhy] = useState(""), [says, setSays] = useState<Said>(null);
   const say = (s: InvoiceStep, text = "") => start(async () => { setSays(await sayInvoice(id, s, text)); setNo(false); });
   const words = says === "open" ? b.first : says === "closed" ? b.closed : says === "paid" ? b.paid : says === "ordered" ? b.ordered : "";
-  const rare = <More lang={lang} items={[asks.length > 0 && mail && { icon: "mail", text: b.write, href: mail }, step !== "wait" && { icon: "repeat", text: b.again, go: () => say("wait") }, canDrop && { icon: "bin", text: b.remove, sure: b.removeSure, go: () => dropInvoice(id) }]} />;
+  const rare = <>{asks.length > 0 && mail && <a href={mail} className="dots" aria-label={b.write} data-hint={b.write}><Icon name="mail" size={22} /></a>}{step !== "wait" && <button type="button" className="btn btn-quiet btn-small" disabled={busy} onClick={() => say("wait")}><Icon name="repeat" size={20} />{b.again}</button>}{canDrop && <ToBin lang={lang} name={name} go={dropInvoice.bind(null, id)} back={bringBack} />}</>;
   return (
     <div className={busy ? "opacity-70" : ""}>
       {asks.length > 0 && <ul className="asks">{asks.map((a) => (
@@ -39,7 +40,7 @@ export function BillPanel({ id, lang, step, asks, looks, mail, noteText, canDrop
           {rare}
           {asks.length > 0 && <p className="soft basis-full">{b.first}</p>}
         </div>
-      ) : <div className="mt-4">{rare}</div>}
+      ) : <div className="mt-4 flex flex-wrap items-center gap-3">{rare}</div>}
       <p role="alert" className={words ? "says says-bad mt-4" : ""}>{words}</p>
     </div>
   );

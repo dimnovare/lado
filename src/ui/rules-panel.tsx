@@ -5,7 +5,7 @@ import { addRule, dropRule } from "@/app/actions";
 import { KIND, type FieldKey } from "@/core/fields";
 import { RULE_IF, RULE_THEN } from "@/core/rules";
 import { LANGS, type Lang } from "@/text";
-import { More } from "./more";
+import { gone, Trash } from "./trash";
 
 type Row = { id: number; field: FieldKey; value: string; thenField: FieldKey; thenValue: string; used: number };
 
@@ -32,7 +32,7 @@ export function RulesPanel({ rules, known, countries, lang }: { rules: Row[]; kn
           {rules.map((r) => (
             <li key={r.id}><div className="row">
               <span className="min-w-0 flex-1 basis-[280px]">{x.when} {word(r.field)} {x.is} <b>{r.value}</b>, {x.then} {word(r.thenField)} {x.is} <b>{r.thenValue}</b><span className="soft small block">{x.used(r.used)}</span></span>
-              <More lang={lang} of={r.value} items={[{ icon: "bin", text: x.remove, sure: x.removeSure, yes: x.removeYes, go: () => dropRule(r.id) }]} />
+              <Trash lang={lang} name={`${r.value}, ${r.thenValue}`} go={async () => { const was = await dropRule(r.id); if (was) gone(t.trash.removed(`${r.value}, ${r.thenValue}`), () => addRule(was)); }} />
             </div></li>
           ))}
         </ul>

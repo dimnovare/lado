@@ -1,6 +1,6 @@
 // Invoices, payments and books of one company. Every function takes the company and touches only its rows. What was done with money is written down in the money log.
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, isNotNull } from "drizzle-orm";
 import { endToEnd, fit, paymentFile, type BankRow, type OpenInvoice } from "@/core/bank";
 import { accountFor, balanced, CHART, entryOfInvoice, entryOfRow, type Account, type Before, type Entry, type Move } from "@/core/books";
 import { partyKey } from "@/core/cards";
@@ -33,6 +33,7 @@ const inTurn = <T>(db: Db, companyId: number, work: (db: Db) => Promise<T>): Pro
 
 /* ---------- loads with their prices ---------- */
 
+export const papersOfInvoices = async (db: Db, companyId: number): Promise<Set<number>> => new Set((await db.select({ id: invoices.paperId }).from(invoices).where(and(eq(invoices.companyId, companyId), isNotNull(invoices.paperId)))).map((i) => i.id!));
 export const listDeals = (db: Db, companyId: number): Promise<Deal[]> => db.select().from(deals).where(eq(deals.companyId, companyId)).orderBy(desc(deals.id));
 type Raw = typeof loads.$inferSelect;
 /** The deal of a load: the one a person chose, otherwise the one with the same number. */
@@ -183,13 +184,12 @@ export async function accept(db: Db, companyId: number, id: number, which: strin
     await db.transaction(async (tx) => { await tx.update(invoices).set({ accepted: [...i.accepted, which] }).where(mine(companyId, id)); await note(tx, companyId, who, "accepted", `${i.party ?? ""} ${i.number ?? id}: ${f.key}`); });
   });
 }
-export async function removeInvoice(db: Db, companyId: number, id: number, who: string): Promise<boolean> {
+export async function removeInvoice(db: Db, companyId: number, id: number, who: string): Promise<number | false> {
   return inTurn(db, companyId, async (db) => {
     const i = (await moneyBook(db, companyId)).invoices.find((x) => x.id === id);
     // A sales invoice with a number stays for good; it is taken back by a credit note.
     if (!i || i.way !== "in" || i.step === "yes" || i.paid) return false;
-    await db.transaction(async (tx) => { await throwInvoice(tx, companyId, id, who); await note(tx, companyId, who, "removed", `${i.party ?? ""} ${i.number ?? id}`); });
-    return true;
+    return db.transaction(async (tx) => { const put = await throwInvoice(tx, companyId, id, who); await note(tx, companyId, who, "removed", `${i.party ?? ""} ${i.number ?? id}`); return put; });
   });
 }
 
@@ -374,6 +374,14 @@ export async function addAccount(db: Db, companyId: number, a: { code: string; n
   if (!/^\d{3,8}$/.test(code) || !name || chart.some((x) => x.code === code) || !["asset", "debt", "own", "income", "cost"].includes(a.kind)) return false;
   await savePrefs(db, companyId, { chart: [...(await getPrefs(db, companyId)).chart, { code, kind: a.kind, en: name, ru: name, et: name }] });
   return true;
+}
+
+/** The numbers our accounts have in another accounting program. Only the given ones change; an empty one takes ours again. Answers with the ones that cannot be a number of an account. */
+export async function saveTheirs(db: Db, companyId: number, typed: Record<string, string>): Promise<string[]> {
+  const known = new Set((await chartOf(db, companyId)).map((a) => a.code)), some = Object.entries(typed).filter(([code]) => known.has(code)).map(([code, v]) => [code, v.trim()] as const), bad = some.filter(([, v]) => v && !/^[\p{L}\d][\p{L}\d ._/-]{0,19}$/u.test(v)).map(([code]) => code);
+  if (bad.length) return bad;
+  await savePrefs(db, companyId, { theirs: Object.fromEntries(Object.entries({ ...(await getPrefs(db, companyId)).theirs, ...Object.fromEntries(some) }).filter(([, v]) => v)) });
+  return [];
 }
 
 export const monthAfter = (m: string) => { const [y, n] = m.split("-").map(Number); return n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`; };

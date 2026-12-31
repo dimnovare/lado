@@ -35,6 +35,12 @@ function tidy(list: [account: string, amount: number][]): Move[] {
   return [...by].filter(([, x]) => x !== 0).map(([account, x]) => (x > 0 ? { account, debit: x, credit: 0 } : { account, debit: 0, credit: -x })).sort((x, y) => Number(y.debit > 0) - Number(x.debit > 0));
 }
 
+/** Entries as rows for another accounting program, with the account numbers it knows. */
+export const programRows = (entries: Entry[], chart: Account[], theirs: Record<string, string>, lang: "en" | "ru" | "et") => {
+  const name = new Map(chart.map((c) => [c.code, c[lang]]));
+  return entries.flatMap((e) => e.moves.map((m) => ({ key: e.key, date: e.date, text: e.text, account: theirs[m.account] || m.account, name: name.get(m.account) ?? null, debit: m.debit, credit: m.credit })));
+};
+
 export type InvoiceForBooks = InvoiceData & { id: number; usual?: string | null };
 /** Debit is plus, credit is minus. What the sums on the paper lose in rounding goes to its own account, so an entry always balances. */
 export function entryOfInvoice(i: InvoiceForBooks, country: string): Entry {

@@ -9,7 +9,7 @@ import { getSource } from "@/db/work";
 import { countryList } from "@/text";
 import { FetchAgain } from "@/ui/fetch-again";
 import { shownSame } from "@/ui/show";
-import { More } from "@/ui/more";
+import { Trash } from "@/ui/trash";
 import { WayForm } from "@/ui/way-form";
 import { session } from "@/app/session";
 
@@ -27,9 +27,9 @@ export default async function Page({ params }: PageProps<"/settings/in/[id]">) {
   const { t, lang, may } = await session(), way = await find(params);
   if (!way) notFound();
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div className="max-w-[900px]">
       <Link href="/settings" className="link link-tall">{t.set.back}</Link>
-      <div className="mt-1.5 flex items-start justify-between gap-4"><h1 className="min-w-0 break-words">{way.name}</h1>{way.kind !== "program" && may("company") && <More lang={lang} items={[{ icon: "bin", text: t.way.forget, sure: t.way.forgetSure, yes: t.way.forgetYes, go: forgetWay.bind(null, way.id) }]} />}</div>
+      <div className="mt-1.5 flex flex-wrap items-start justify-between gap-4"><h1 className="min-w-0 flex-1 break-words">{way.name}</h1>{way.kind !== "program" && may("company") && <Trash lang={lang} name={way.name} label={t.way.forget} sure={t.way.forgetSure} yes={t.way.forgetYes} go={forgetWay.bind(null, way.id)} />}</div>
       <p className="lead">{way.lastAt ? t.way.lead(t.set.kind[way.kind], showDate(way.lastAt.slice(0, 10)), way.added, way.known) : `${t.set.kind[way.kind]}. ${t.way.empty}`}</p>
       <div className="mt-5">
         {way.kind === "sheet" ? <FetchAgain id={way.id} lang={lang} /> : <Link href={way.kind === "program" ? "/settings/programs/help" : way.kind === "paste" ? "/give/paste" : "/give"} className="btn">{way.kind === "program" ? t.way.help : way.kind === "paste" ? t.way.paste : t.way.give}</Link>}

@@ -293,6 +293,8 @@ export const prefs = pgTable("prefs", {
   /** The last month that is closed, as 2027-01. */
   closedTo: text("closed_to"),
   chart: jsonb().$type<Account[]>().notNull().default([]),
+  /** What our accounts are called in the accounting program of the company. The files for it use these numbers. */
+  theirs: jsonb().$type<Record<string, string>>().notNull().default({}),
   /** The last invoice number of the program before LADO. The row goes on from it. */
   lastNo: text("last_no"),
 });

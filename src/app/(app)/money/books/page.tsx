@@ -8,7 +8,7 @@ import { sayMoney } from "@/core/money";
 import { boxes, BOXES, monthOf, named, vatSums } from "@/core/vat";
 import { db } from "@/db";
 import { before, chartOf, entries, listHand, listLog, listRows, monthAfter } from "@/db/money";
-import { CloseMonth, DropEntry, HandEntry, NewAccount } from "@/ui/books-panel";
+import { CloseMonth, DropEntry, HandEntry, NewAccount, Theirs } from "@/ui/books-panel";
 import { Icon } from "@/ui/icons";
 import { Pills } from "@/ui/money-bits";
 import { More } from "@/ui/more";
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/money/books">) 
   const taxed = b.invoices.filter((i) => i.step === "yes" && monthOf(i) === month), ee = company.country === "EE", old = ee && month < "2027-04", box = boxes(taxed, company.country), vat = vatSums(taxed, company.country), money = (v: number) => sayMoney(v, lang), most = Math.min(Math.max(Number(q.most) || PAGE, PAGE), 5000);
   const dueDay = `20.${monthAfter(month).split("-").reverse().join(".")}`, accounts = chart.map((a) => ({ value: a.code, name: `${a.code} ${a[lang]}` })), to = { invoices: "/money?show=wait", rows: "/money/bank", loads: "/money/out", last: `/money/books?month=${open}` } as const;
   return (
-    <div className="mx-auto max-w-[980px]">
+    <div className="max-w-[980px]">
       <h1>{x.title}</h1><p className="lead">{x.lead}</p>
       <div className="mt-6"><Pills label={x.month} on={month} items={[...months].reverse().slice(0, 14).map((m) => ({ key: m, name: monthName(m, lang), href: `/money/books?month=${m}` }))} /></div>
 
@@ -46,9 +46,13 @@ export default async function Page({ searchParams }: PageProps<"/money/books">) 
         <p className="mt-2 text-[21px]"><b>{(ee ? box["12"] - box["13"] : vat.pay) >= 0 ? x.vatPay : x.vatBack}: {money(Math.abs(ee ? box["12"] - box["13"] : vat.pay))}</b> <span className="soft">{x.vatDue(dueDay)}</span></p>
         {old ? <dl className="sums boxes mt-4">{BOXES.filter((k) => box[k] !== 0).map((k) => <div key={k}><dt><span className="soft">{x.box} {k}</span> {x.boxes[k]}</dt><dd className="money">{money(box[k])}</dd></div>)}</dl>
           : <dl className="sums mt-4">{vat.rows.map((r) => <div key={r.rate}><dt>{x.sales}, {t.money.vat} {r.rate} %</dt><dd className="money">{money(r.vat)}</dd></div>)}{vat.own > 0 && <div><dt>{t.form.taxes.reverse}, {t.form.taxes.eu}</dt><dd className="money">{money(vat.own)}</dd></div>}<div><dt>{x.buys}</dt><dd className="money">{money(-vat.back)}</dd></div></dl>}
-        {old && (["out", "in"] as const).map((w) => { const n = named(taxed, w); return n.length > 0 && <details key={w} className="copy mt-3 border-t!"><summary><b className="flex-1">{x.named}: {w === "out" ? x.sales : x.buys}</b><span className="soft">{n.length}</span></summary><ul className="copy-in">{n.map((p) => <li key={p.code ?? p.party} className="flex flex-wrap justify-between gap-x-5 py-1"><span>{p.party} <span className="soft">{p.code}</span></span><span className="money">{money(p.net)}</span></li>)}</ul></details>; })}
+        {old && (["out", "in"] as const).map((w) => { const n = named(taxed, w); return n.length > 0 && <details key={w} className="copy mt-3 border-t!"><summary><b className="flex-1">{x.named}: {w === "out" ? x.sales : x.buys}</b><span className="soft">{n.length}</span><Icon name="down" size={20} className="turn text-act" /></summary><ul className="copy-in">{n.map((p) => <li key={p.code ?? p.party} className="flex flex-wrap justify-between gap-x-5 py-1"><span>{p.party} <span className="soft">{p.code}</span></span><span className="money">{money(p.net)}</span></li>)}</ul></details>; })}
         <p className="soft mt-4 max-w-[75ch]">{x.vatNote} {ee ? (month >= "2027-02" ? x.vatNew : "") : x.vatLv}</p>
-        <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={`/money/books/file.xlsx?month=${month}`} className="btn btn-quiet btn-small">{x.file}</a><span className="soft min-w-0 flex-1 basis-[280px]">{x.fileNote}</span></p>
+      </section>
+
+      <section className="mt-10"><h2>{x.program}</h2><p className="soft mt-1 max-w-[68ch]">{x.programLead}</p>
+        <p className="mt-4 flex flex-wrap items-center gap-3"><a href={`/money/books/file.xlsx?month=${month}`} download className="btn btn-quiet"><Icon name="file" size={20} />{x.file}</a><a href={`/money/books/file.csv?month=${month}`} download className="btn btn-quiet"><Icon name="file" size={20} />{x.text1}</a></p>
+        <details className="copy mt-5 border-t!"><summary><b className="copy-name flex-1">{x.theirs}</b><span className="soft">{x.theirsOf(chart.filter((a) => prefs.theirs[a.code]).length, chart.length)}</span><Icon name="down" size={20} className="turn text-act" /></summary><div className="copy-in"><p className="mb-3 max-w-[68ch]">{x.theirsLead}</p><Theirs accounts={accounts} theirs={prefs.theirs} lang={lang} /></div></details>
       </section>
 
       <section className="mt-10"><h2 className="mb-3">{x.balance}</h2>

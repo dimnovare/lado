@@ -7,8 +7,8 @@ import { showKg } from "@/core/clean";
 import { allowed, cleanPct, cleanSlackKg } from "@/core/slack";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
-import { More } from "./more";
 import { SaysSaved, useSelfSave } from "./self-save";
+import { gone, Trash } from "./trash";
 
 type Typed = { kg: string; pct: string };
 type Bad = string[];
@@ -26,7 +26,7 @@ function Two({ id, v, set, bad, lang }: { id: string; v: Typed; set: (v: Typed) 
 }
 
 export function WeightRules({ usual, own, names, lang }: { usual: Typed; own: (Typed & { name: string })[]; names: string[]; lang: Lang }) {
-  const x = LANGS[lang].weights, r = LANGS[lang].rules, none = { kg: "", pct: "" }, { v, set, bad, says, keep, form } = useSelfSave<Typed>(usual, (_, all) => keepSlack(null, all));
+  const x = LANGS[lang].weights, none = { kg: "", pct: "" }, { v, set, bad, says, keep, form } = useSelfSave<Typed>(usual, (_, all) => keepSlack(null, all));
   const [name, setName] = useState(""), [one, setOne] = useState<Typed>(none), [oneBad, setOneBad] = useState<Bad>([]), [busy, start] = useTransition();
   return (
     <>
@@ -35,7 +35,7 @@ export function WeightRules({ usual, own, names, lang }: { usual: Typed; own: (T
         <SaysSaved says={says} keep={keep} lang={lang} />
       </form>
       <h3 className="mt-9 text-[21px]">{x.own}</h3><p className="soft mt-1 max-w-[62ch]">{x.ownLead}</p>
-      {own.length > 0 && <ul className="rows mt-4">{own.map((o) => <li key={o.name}><div className="row"><span className="min-w-0 flex-1 basis-[240px]"><b className="font-semibold">{o.name}</b><span className="soft small block">{x.both(o.kg, o.pct)}</span></span><More lang={lang} of={o.name} items={[{ icon: "bin", text: r.remove, sure: x.removeSure, yes: r.removeYes, go: () => dropSlack(o.name) }]} /></div></li>)}</ul>}
+      {own.length > 0 && <ul className="rows mt-4">{own.map((o) => <li key={o.name}><div className="row"><span className="min-w-0 flex-1 basis-[240px]"><b className="font-semibold">{o.name}</b><span className="soft small block">{x.both(o.kg, o.pct)}</span></span><Trash lang={lang} name={o.name} go={async () => { await dropSlack(o.name); gone(LANGS[lang].trash.removed(o.name), () => keepSlack(o.name, { kg: o.kg, pct: o.pct })); }} /></div></li>)}</ul>}
       <form className="mt-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const b = await keepSlack(name, one); setOneBad(b); if (!b.length) { setName(""); setOne(none); } }); }}>
         <label htmlFor="w-name" className="block font-semibold">{x.company}</label>
         <input id="w-name" required list="w-names" autoComplete="off" value={name} aria-invalid={oneBad.includes("name") || undefined} onChange={(e) => setName(e.target.value)} className="field mt-1 mb-4 max-w-[420px]" /><datalist id="w-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
@@ -49,5 +49,5 @@ export function WeightRules({ usual, own, names, lang }: { usual: Typed; own: (T
 /** What can be done about a load that weighed something else at the receiver. */
 export function OffButtons({ id, of, mail, lang }: { id: number; of: string; mail: string; lang: Lang }) {
   const x = LANGS[lang].weights, [busy, start] = useTransition();
-  return <span className="flex items-center gap-3"><button type="button" className="btn btn-quiet btn-small" disabled={busy} onClick={() => start(() => leaveWeight(id))}><Icon name="tick" size={18} />{x.leave}</button><More lang={lang} of={of} items={[{ icon: "mail", text: x.write, href: mail }]} /></span>;
+  return <span className="flex items-center gap-3"><button type="button" className="btn btn-quiet btn-small" disabled={busy} onClick={() => start(() => leaveWeight(id))}><Icon name="tick" size={18} />{x.leave}</button><a href={mail} className="dots" aria-label={`${x.write}: ${of}`} data-hint={x.write}><Icon name="mail" size={22} /></a></span>;
 }

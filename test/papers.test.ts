@@ -135,7 +135,7 @@ describe("papers in the table", () => {
     await freePaper(db, 2, p.id); expect((await getPaper(db, 1, p.id))!.settled).toBe(true);
     await freePaper(db, 1, p.id); expect(await papersToSettle(db, 1)).toHaveLength(1);
     expect(await throwPaper(db, 2, p.id, "me")).toBe(false); expect(await listPapers(db, 1)).toHaveLength(1);
-    expect(await throwPaper(db, 1, p.id, "me")).toBe(true); expect(await getPaperFile(db, 1, p.id)).toBeNull(); expect(await papersToSettle(db, 1)).toEqual([]);
+    expect(await throwPaper(db, 1, p.id, "me")).toBeGreaterThan(0); expect(await getPaperFile(db, 1, p.id)).toBeNull(); expect(await papersToSettle(db, 1)).toEqual([]);
     expect(await listLoads(db, 1)).toHaveLength(1);
   });
   it("wait in the bin and come back as they were, for their own company only", async () => {

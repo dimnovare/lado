@@ -18,7 +18,7 @@ One main table for waste loads. Data comes in in any form, a person answers what
 | `drizzle` | Changes to the tables, run at start. After editing `src/db/schema.ts`: `npm run tables` |
 | `samples` | Invented loads (Excel, PDF) and companies. Made by `npm run practice-file` and `node scripts/practice-more.mjs` |
 
-**Ways in:** Excel, CSV, PDF with real text, photos and scans, saved e-mails with their attachments (.eml, .msg), many files at once, pasted cells, a Google Sheets link, by hand, a folder that a small helper watches (scales, scanner, 1C export), another program with a key, an assistant program (MCP).
+**Ways in:** Excel, CSV, PDF with real text, photos and scans, saved e-mails with their attachments (.eml, .msg), many files at once, pasted cells, a Google Sheets link, by hand, a folder that a small helper watches (scales, a scanner, an export of an accounting program), another program with a key, an assistant program (MCP).
 **Ways out:** values to copy for each register, an Excel file per register, the yearly PAKIS file, the whole table for Excel, a live table, Annex VII and CMR filled in from the load, another program or an assistant with a key.
 
 **Papers.** A photo or scan is kept with its load. Someone types what is on it, or the reading service does (off until there is a key, see below). LADO never replaces a value in the table by itself: when paper and table differ, a person chooses.

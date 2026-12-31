@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { changePerson, letSomebodyIn, openDomain, takeBack } from "@/app/actions";
+import { askAgain, changePerson, letSomebodyIn, openDomain, takeBack } from "@/app/actions";
 import { ROLES, type Role } from "@/core/people";
 import type { People } from "@/db/people";
 import { LANGS, type Lang } from "@/text";
 import { Icon } from "./icons";
-import { More } from "./more";
+import { gone, Trash } from "./trash";
 
 export function PeoplePanel({ lang, people, me, mine, can, address }: { lang: Lang; people: People; me: string; mine: string | null; can: boolean; address: string }) {
   const t = LANGS[lang].people, [said, add, busy] = useActionState(letSomebodyIn, null), [last, setLast] = useState(false), [wait, start] = useTransition();
@@ -18,13 +18,13 @@ export function PeoplePanel({ lang, people, me, mine, can, address }: { lang: La
         {people.in.map((p) => (
           <li key={p.id} className="row"><Icon name="people" size={24} className="text-act" />
             <span className="min-w-0 flex-1 basis-[220px]"><b className="break-all">{p.email}</b>{p.id === me && <span className="soft"> ({t.you})</span>}<span className="soft block">{t.roles[p.role][1]}</span></span>
-            {can ? <>{pick(`${t.role} ${p.email}`, p.role, (v) => change(p.id, v as Role))}<More lang={lang} of={p.email} items={[{ icon: "bin", text: t.remove, sure: `${t.removeSure}: ${p.email}?`, go: async () => setLast(!(await changePerson(p.id, null))) }]} /></> : <span className="tag tag-go">{t.roles[p.role][0]}</span>}
+            {can ? <>{pick(`${t.role} ${p.email}`, p.role, (v) => change(p.id, v as Role))}<Trash lang={lang} name={p.email} label={t.remove} sure={`${t.removeSure}: ${p.email}?`} go={async () => setLast(!(await changePerson(p.id, null)))} /></> : <span className="tag tag-go">{t.roles[p.role][0]}</span>}
           </li>
         ))}
         {people.asked.map((p) => (
           <li key={p.email} className="row"><Icon name="wait" size={24} className="text-soft" />
             <span className="min-w-0 flex-1 basis-[220px]"><b className="break-all">{p.email}</b><span className="soft block">{t.asked}, {t.roles[p.role][0].toLocaleLowerCase(lang)}</span></span>
-            {can && <More lang={lang} of={p.email} items={[{ icon: "bin", text: t.take, go: () => takeBack(p.email) }]} />}
+            {can && <Trash lang={lang} name={p.email} label={t.take} go={async () => { await takeBack(p.email); gone(LANGS[lang].trash.removed(p.email), () => askAgain(p.email, p.role)); }} />}
           </li>
         ))}
       </ul>

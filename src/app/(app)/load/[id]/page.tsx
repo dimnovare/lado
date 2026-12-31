@@ -46,20 +46,23 @@ export default async function Page({ params }: PageProps<"/load/[id]">) {
   const off = offLoads([load], await slacksOf(base, company.id));
   const paid = may("approve") && (own.parts.includes("deals") || own.parts.includes("invoices")) ? { deal: dealOf(load, await listDeals(base, company.id)) } : null;
   const questions = asked.length + listCardQuestions([load]).length + papers.filter((p) => !p.settled).length;
+  const n = t.load.next, ready = load.registers.filter((r) => stepFor(r, load) === "ready");
   const said = (field: string, v: string | null) => v === null ? t.load.nothing : v === "confirmed" ? t.load.confirmed : field === "there" ? `${showKg(Number(v))} ${t.weights.unit}` : isField(field) ? show(field, isWeight(field) ? Number(v) : v, lang) : v;
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div><h1>{routeOf(load, lang)}</h1>{load.date && <p className="mt-1.5 text-[20px] text-soft">{show("date", load.date, lang)}</p>}</div>
-        {questions > 0 && <Link href={`/check?load=${load.id}`} className="btn">{t.load.answer(questions)}</Link>}
       </div>
-      {Object.keys(load.records).length > 0 && <p className="mb-5 max-w-[70ch] text-soft">{t.load.changedAfter}</p>}
+      {questions > 0 && may("loads") ? <p className="ask-note ask-go mb-7"><Icon name="ask" size={26} /><span>{n.ask}</span><Link href={`/check?load=${load.id}`} className="btn">{t.load.answer(questions)}</Link></p>
+        : ready.length ? <p className="calm-note mb-7"><Icon name="tick" size={24} /><span>{n.ready(ready.join(", "))}</span><a href="#copies" className="link link-tall">{n.readyGo}</a></p>
+          : questions === 0 && routeKnown(load) && load.date ? <p className="calm-note mb-7"><Icon name="tick" size={24} /><span>{load.registers.length ? n.sent : n.none}</span><Link href="/give" className="link link-tall">{n.more}</Link></p> : null}
+      {Object.keys(load.records).length > 0 && <p className="soft mb-5 max-w-[70ch]">{t.load.changedAfter}</p>}
       <LoadSheet id={load.id} lang={lang} values={values} asked={asked.map((q) => q.field)} known={names} countries={countryList(lang)} weighed={weighed} />
-      <Copies id={load.id} lang={lang} copies={load.registers.map((r) => ({
+      <div id="copies" className="scroll-mt-6" /><Copies id={load.id} lang={lang} copies={load.registers.map((r) => ({
         register: r, step: stepFor(r, load), number: load.records[r] ?? "", missing: missingFor(r, load, load.confirmed).length + (load.lacks[r] ?? []).reduce((n, x) => n + x.keys.length, 0),
         values: valuesFor(r, load, cards, t, lang), says: outlets[r].how === "button" || outlets[r].how === "self" ? t.send.chosen : t.load.copyHow(r),
       }))} />
-      <p className="mt-5 text-soft">{load.registers.length ? t.load.copiesLead : routeKnown(load) ? t.load.noCopies : t.load.noRoute}</p>
+      {(load.registers.length > 0 || !routeKnown(load) || questions > 0 || !load.date) && <p className="mt-5 text-soft">{load.registers.length ? t.load.copiesLead : routeKnown(load) ? t.load.noCopies : t.load.noRoute}</p>}
       {load.there && load.kg && <section id="there" className="mt-12"><h2>{t.weights.there}</h2>{off.length ? <OffWeights list={off} cards={cards} office={may("loads")} lang={lang} link={false} /> : <p className="mt-2">{t.weights.pair(showKg(load.kg), showKg(load.there))}</p>}</section>}
       {may("approve") && <div className="mt-12">
         <section id="papers" className="max-w-[820px] scroll-mt-6">

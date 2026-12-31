@@ -105,9 +105,9 @@ export async function placeWaiting(db: Db, companyId: number): Promise<number> {
 export type Prefs = Omit<typeof prefs.$inferSelect, "companyId">;
 export const getPrefs = async (db: Db, companyId: number): Promise<Prefs> => {
   const [row] = await db.select().from(prefs).where(eq(prefs.companyId, companyId));
-  return { reader: row?.reader ?? false, readerSince: row?.readerSince ?? null, work: row?.work ?? [], uses: row?.uses ?? [], parts: row?.parts ?? [], payBy: row?.payBy ?? "sent", slack: row?.slack ?? 50, slackPct: row?.slackPct ?? 0, auto: row?.auto ?? 0, closedTo: row?.closedTo ?? null, chart: row?.chart ?? [], lastNo: row?.lastNo ?? null };
+  return { reader: row?.reader ?? false, readerSince: row?.readerSince ?? null, work: row?.work ?? [], uses: row?.uses ?? [], parts: row?.parts ?? [], payBy: row?.payBy ?? "sent", slack: row?.slack ?? 50, slackPct: row?.slackPct ?? 0, auto: row?.auto ?? 0, closedTo: row?.closedTo ?? null, chart: row?.chart ?? [], theirs: row?.theirs ?? {}, lastNo: row?.lastNo ?? null };
 };
-export const savePrefs = (db: Db, companyId: number, set: { reader?: boolean; work?: string[]; uses?: string[]; parts?: Part[] } & Partial<Pick<Prefs, "payBy" | "slack" | "slackPct" | "auto" | "closedTo" | "chart" | "lastNo">>) => {
+export const savePrefs = (db: Db, companyId: number, set: { reader?: boolean; work?: string[]; uses?: string[]; parts?: Part[] } & Partial<Pick<Prefs, "payBy" | "slack" | "slackPct" | "auto" | "closedTo" | "chart" | "theirs" | "lastNo">>) => {
   const all = { ...set, ...(set.reader !== undefined && { readerSince: set.reader ? sql`now()` : null }) };
   return db.insert(prefs).values({ companyId, ...all }).onConflictDoUpdate({ target: prefs.companyId, set: all });
 };

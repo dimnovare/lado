@@ -18,6 +18,8 @@ execFileSync(process.execPath, ["scripts/migrate.mjs"], { env, stdio: "pipe" });
 const server = spawn(process.execPath, ["--import", pathToFileURL(path.resolve("test/catch-letters.mjs")).href, "node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "localhost"], { env });
 let log = ""; server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
 const browser = await chromium.launch({ channel: "chrome" }), db = new pg.Client({ connectionString: base.href }); await db.connect();
+/** A page that is still being drawn answers 200 first and says afterwards that there is no such page. */
+const nothing = async (r) => r.status() === 404 || /NEXT_HTTP_ERROR_FALLBACK;404/.test(await r.text());
 const code = async (email) => { for (let i = 0; i < 40; i++) { const m = fs.readFileSync(LETTERS, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((l) => l.to === email).at(-1); if (m) return m.subject.slice(0, 6); await new Promise((r) => setTimeout(r, 100)); } throw new Error("no letter"); };
 const awake = (p) => p.waitForFunction(() => { const e = document.querySelector("details.account") ?? document.querySelector(".picks button"); return e && Object.keys(e).some((k) => k.startsWith("__reactProps")); });
 const person = async (email, company) => {
@@ -49,7 +51,7 @@ try {
   await a.p.waitForTimeout(1500); const last = a.p.getByRole("button", { name: /table|add|yes/i }).last(); if (/import|give/.test(a.p.url()) && (await last.count())) await last.click().catch(() => {}); await a.p.waitForTimeout(1500);
   const { rows } = await db.query("select l.id, l.kg, c.name from loads l join companies c on c.id = l.company_id"); ok("a table became a load of Ann", rows.length === 1 && rows[0].kg === 22480 && rows[0].name === "Ann OÜ");
   const load = rows[0]?.id ?? 1, own = await a.p.goto(`${URL_}/load/${load}`), other = await b.p.goto(`${URL_}/load/${load}`);
-  ok("Ann sees it, Bob does not", own.status() === 200 && (await a.p.content()).includes("77-9310") && other.status() === 404 && !(await b.p.content()).includes("77-9310"));
+  ok("Ann sees it, Bob does not", own.status() === 200 && (await a.p.content()).includes("77-9310") && (await nothing(other)) && !(await b.p.content()).includes("77-9310"));
   ok("online the page for reading says 20 papers a day", /20 papers a day/.test(await (await a.ctx.request.get(`${URL_}/settings/reader`)).text()));
   // Every page a link leads to opens for Ann, and nothing of Ann stands on any of them for Bob.
   await db.query("insert into prefs (company_id, parts) select id, $1 from companies on conflict (company_id) do update set parts = excluded.parts", [JSON.stringify(["trucks", "deals", "invoices", "books", "stock"])]);
@@ -68,13 +70,13 @@ try {
   for (const at of seen) if (/EE471000001020145685/.test(await (await c.ctx.request.get(URL_ + at, { maxRedirects: 3 })).text())) shown.push(at);
   ok(`somebody who only looks gets no bank account from any page ${shown.join(", ")}`, looks.status() === 200 && !shown.length && (await db.query("select 1 from parties")).rowCount > 0);
   // Papers open for whoever approves invoices, and for nobody else, whatever they were taken for.
-  const got = []; for (const [i, kind] of ["note", "invoice", "other"].entries()) { const { rows: [p] } = await db.query("insert into papers (company_id, load_id, kind, name, type, size, hash, settled) select company_id, id, $1, $1 || '.jpg', 'image/jpeg', 4, $1, true from loads where id = $2 returning id", [kind, load]); await db.query("insert into paper_files (paper_id, bytes) values ($1, $2)", [p.id, Buffer.from([255, 216, 255, i])]); for (const who of [a, c, b]) got.push((await who.ctx.request.get(`${URL_}/paper/${p.id}/file`)).status(), (await who.ctx.request.get(`${URL_}/paper/${p.id}`)).status()); }
+  const got = []; for (const [i, kind] of ["note", "invoice", "other"].entries()) { const { rows: [p] } = await db.query("insert into papers (company_id, load_id, kind, name, type, size, hash, settled) select company_id, id, $1, $1 || '.jpg', 'image/jpeg', 4, $1, true from loads where id = $2 returning id", [kind, load]); await db.query("insert into paper_files (paper_id, bytes) values ($1, $2)", [p.id, Buffer.from([255, 216, 255, i])]); for (const who of [a, c, b]) { const page = await who.ctx.request.get(`${URL_}/paper/${p.id}`); got.push((await who.ctx.request.get(`${URL_}/paper/${p.id}/file`)).status(), (await nothing(page)) ? 404 : page.status()); } }
   ok(`papers open only for the right people (${got.join(" ")})`, got.join(" ") === Array(3).fill("200 200 404 404 404 404").join(" "));
   const toPapers = await c.ctx.request.get(`${URL_}/papers`), theirSheet = await (await c.ctx.request.get(`${URL_}/load/${load}`)).text(), annSheet = await (await a.ctx.request.get(`${URL_}/load/${load}`)).text();
-  ok("somebody who only looks is not led to papers either", toPapers.url().endsWith("/no-right") && !/invoice\.jpg|href="\/papers"/.test(theirSheet) && annSheet.includes("invoice.jpg"));
+  ok("somebody who only looks is not led to papers either", (toPapers.url().endsWith("/no-right") || /NEXT_REDIRECT;[^"]*\/no-right/.test(await toPapers.text())) && !/invoice\.jpg|href="\/papers"/.test(theirSheet) && annSheet.includes("invoice.jpg"));
   await db.query("update companies set domain = 'example.com', domain_role = 'office' where name = 'Ann OÜ'");
-  await a.p.goto(`${URL_}/settings/people`); await awake(a.p); await a.p.getByRole("button", { name: /^(More|Ещё): cat@/ }).click(); await a.p.getByRole("menuitem").last().click(); await a.p.waitForTimeout(400); const sure = a.p.getByRole("button", { name: /remove|take away|yes/i }).last(); if (await sure.count()) await sure.click().catch(() => {}); await a.p.waitForTimeout(800);
-  ok("a removed person is noted", (await db.query("select 1 from outs where email = 'cat@example.com'")).rowCount === 1); const again = await c.p.goto(`${URL_}/load/${load}`); ok("a removed person stays outside", again.status() === 404 || /welcome/.test(c.p.url()));
+  await a.p.goto(`${URL_}/settings/people`); await awake(a.p); await a.p.locator("button.trash[aria-label*=\"cat@\"]").first().click(); await a.p.waitForTimeout(400); const sure = a.p.getByRole("button", { name: /remove|take away|yes/i }).last(); if (await sure.count()) await sure.click().catch(() => {}); await a.p.waitForTimeout(800);
+  ok("a removed person is noted", (await db.query("select 1 from outs where email = 'cat@example.com'")).rowCount === 1); const again = await c.p.goto(`${URL_}/load/${load}`); ok("a removed person stays outside", (await nothing(again)) || /welcome/.test(c.p.url()));
 
   // Many codes for one address
   const said = []; for (let i = 0; i < 12; i++) said.push((await fetch(`${URL_}/api/auth/email-otp/send-verification-otp`, { method: "POST", headers: { "content-type": "application/json", origin: URL_ }, body: JSON.stringify({ email: "dan@example.net", type: "sign-in" }) })).status);

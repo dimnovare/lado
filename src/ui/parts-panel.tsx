@@ -16,7 +16,7 @@ export function PartsPanel({ lang, parts, can }: { lang: Lang; parts: Part[]; ca
       {([["send", t.fixed.registers], ["paper", t.fixed.papers]] as [IconName, [string, string, string]][]).map(([icon, x]) => <li key={icon} className="row"><Icon name={icon} size={26} className="text-act" />{says(x)}<span className="tag tag-ok">{t.always}</span></li>)}
       {PARTS.map((p) => <li key={p} className="row"><Icon name={ICON[p]} size={26} className={on.includes(p) ? "text-act" : "text-soft"} />{says(t.list[p])}
         <button type="button" role="switch" aria-checked={on.includes(p)} aria-label={t.list[p][0]} disabled={!can} className="switch" onClick={() => start(async () => { flip(p); await setPart(p, !on.includes(p)); })}><span>{on.includes(p) ? t.on : t.off}</span></button></li>)}
-      <li className="soft py-3">{t.needs}</li>
+      <li className="soft px-5 py-3">{t.needs}</li>
     </ul>
   );
 }

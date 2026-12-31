@@ -22,7 +22,7 @@ export default async function Page() {
   ]);
   const used = ways.filter((w) => w.lastAt);
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div className="max-w-[900px]">
       <h1>{t.give.title}</h1>
       <p className="lead">{t.give.lead}</p>
       <GiveFile lang={lang} />

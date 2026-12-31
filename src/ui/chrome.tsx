@@ -8,11 +8,12 @@ import type { Part } from "@/core/people";
 import { LANGS, type Lang } from "@/text";
 import { dropDrafts } from "./draft";
 import { Icon } from "./icons";
-import { PAGE, pagesOf, type Page } from "./pages";
+import { Slides, useAt } from "./moving";
+import { PAGE, pagesOf, SETTINGS, type Page } from "./pages";
 
 /** On a computer the pages stand in the header. On a phone five of them stand under the thumb and the rest behind the last one. */
 export function Menu({ lang, open, parts, money }: { lang: Lang; open: number; parts: Part[]; money: boolean }) {
-  const at = usePathname(), t = LANGS[lang], on = (p: Page) => p.at.some((a) => at === a || (at.startsWith(a) && (a.endsWith("/") || at[a.length] === "/" || a === "/deal")));
+  const at = useAt(), t = LANGS[lang], on = (p: Page) => p.at.some((a) => at === a || (at.startsWith(a) && (a.endsWith("/") || at[a.length] === "/" || a === "/deal")));
   const all = pagesOf(parts, money), few: Page[] = [PAGE.today, PAGE.loads, PAGE.give, money && parts.includes("invoices") ? PAGE.money : PAGE.send, PAGE.more], inMore = !few.slice(0, 4).some(on);
   const item = (p: Page, now: boolean) => (
     <li key={p.key}><Link href={p.href} aria-current={now ? "page" : undefined}><Icon name={p.icon} /><span>{t.menu[p.key]}</span>
@@ -21,21 +22,22 @@ export function Menu({ lang, open, parts, money }: { lang: Lang; open: number; p
   );
   return (
     <>
-      <nav className="menu menu-wide" aria-label="LADO"><ul>{all.map((p) => item(p, on(p)))}</ul></nav>
-      <nav className="menu menu-thumb" aria-label={t.menu.more}><ul>{few.map((p) => item(p, p.key === "more" ? inMore : on(p)))}</ul></nav>
+      <nav className="menu menu-wide" aria-label="LADO"><Slides>{all.map((p) => item(p, on(p)))}</Slides></nav>
+      <nav className="menu menu-thumb" aria-label={t.menu.more}><Slides>{few.map((p) => item(p, p.key === "more" ? inMore : on(p)))}</Slides></nav>
     </>
   );
 }
 
-const TABS = [["/settings", "flow"], ["/settings/start", "start"], ["/settings/parts", "parts"], ["/settings/companies", "companies"], ["/settings/rules", "rules"], ["/settings/programs", "programs"], ["/settings/people", "people"]] as const;
 export function Tabs({ lang }: { lang: Lang }) {
-  const at = usePathname(), t = LANGS[lang];
-  const on = TABS.find(([href]) => href !== "/settings" && at.startsWith(href))?.[0] ?? "/settings";
-  return <SubNav label={t.menu.set} items={TABS.map(([href, key]) => [href, t.set.tabs[key]])} on={on} />;
+  const at = useAt(), t = LANGS[lang];
+  // A page that opens from the drawing has its own way back.
+  if (/^\/settings\/(in|out|reader|folder|programs\/help)/.test(at)) return null;
+  const on = SETTINGS.find(([href]) => href !== "/settings" && at.startsWith(href))?.[0] ?? "/settings";
+  return <SubNav label={t.menu.set} items={SETTINGS.map(([href, key]) => [href, t.set.tabs[key]])} on={on} />;
 }
 /** Pages inside a page. */
 export const SubNav = ({ label, items, on }: { label: string; items: [string, string][]; on: string }) => (
-  <nav aria-label={label} className="no-print"><ul className="tabs">{items.map(([href, name]) => <li key={href}><Link href={href} aria-current={href === on ? "page" : undefined}>{name}</Link></li>)}</ul></nav>
+  <nav aria-label={label} className="no-print"><Slides className="tabs">{items.map(([href, name]) => <li key={href}><Link href={href} aria-current={href === on ? "page" : undefined}>{name}</Link></li>)}</Slides></nav>
 );
 
 /** The company, the language and the way out, behind the name of the company. */

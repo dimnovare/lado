@@ -12,3 +12,6 @@ export const PAGE = {
 export function pagesOf(parts: Part[], money: boolean): Page[] {
   return [PAGE.today, PAGE.loads, ...(parts.includes("deals") ? [PAGE.deals] : []), ...(money && parts.includes("invoices") ? [PAGE.money] : []), ...(parts.includes("stock") ? [PAGE.stock] : []), PAGE.send];
 }
+
+/** The pages inside Settings, by the names of their tabs. */
+export const SETTINGS = [["/settings", "flow"], ["/settings/start", "start"], ["/settings/parts", "parts"], ["/settings/companies", "companies"], ["/settings/rules", "rules"], ["/settings/programs", "programs"], ["/settings/people", "people"]] as const;

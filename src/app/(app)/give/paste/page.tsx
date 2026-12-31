@@ -8,7 +8,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 export default async function Page() {
   const { t, lang } = await session();
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div className="max-w-[900px]">
       <Link href="/give" className="link link-tall">{t.back}</Link>
       <h1 className="mt-1.5">{t.give.pasteTitle}</h1>
       <p className="lead">{t.give.pasteLead}</p>

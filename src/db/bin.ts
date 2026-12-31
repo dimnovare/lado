@@ -13,25 +13,26 @@ type InvoiceRow = { invoice: typeof invoices.$inferSelect; lines: Omit<typeof in
 /** What has waited long enough goes for good. Done whenever somebody uses the bin. */
 const empty = (db: Db | Tx, companyId: number) => db.delete(bin).where(and(eq(bin.companyId, companyId), lt(bin.at, sql`now() - make_interval(days => ${BIN_DAYS})`)));
 
-export async function throwPaper(db: Db, companyId: number, id: number, who: string): Promise<boolean> {
+export async function throwPaper(db: Db, companyId: number, id: number, who: string): Promise<number | false> {
   return db.transaction(async (tx) => {
     const [paper] = await tx.select().from(papers).where(and(eq(papers.id, id), eq(papers.companyId, companyId))).for("update");
     if (!paper) return false;
     const [file] = await tx.select().from(paperFiles).where(eq(paperFiles.paperId, id)), of = await tx.select({ id: invoices.id }).from(invoices).where(and(eq(invoices.companyId, companyId), eq(invoices.paperId, id)));
     await empty(tx, companyId);
-    await tx.insert(bin).values({ companyId, what: "paper", name: paper.name, who, row: { paper, invoices: of.map((i) => i.id) } satisfies PaperRow, bytes: file?.bytes ?? null });
+    const [put] = await tx.insert(bin).values({ companyId, what: "paper", name: paper.name, who, row: { paper, invoices: of.map((i) => i.id) } satisfies PaperRow, bytes: file?.bytes ?? null }).returning({ id: bin.id });
     await tx.delete(papers).where(eq(papers.id, id));
-    return true;
+    return put.id;
   });
 }
-/** Inside the turn of the company, after it is sure that this invoice may go. */
-export async function throwInvoice(tx: Tx, companyId: number, id: number, who: string): Promise<void> {
+/** Inside the turn of the company, after it is sure that this invoice may go. Returns its place in the bin. */
+export async function throwInvoice(tx: Tx, companyId: number, id: number, who: string): Promise<number | false> {
   const [invoice] = await tx.select().from(invoices).where(and(eq(invoices.id, id), eq(invoices.companyId, companyId)));
-  if (!invoice) return;
+  if (!invoice) return false;
   const lines = (await tx.select().from(invoiceLines).where(eq(invoiceLines.invoiceId, id)).orderBy(invoiceLines.no)).map(({ id: _, invoiceId: __, ...l }) => l);
   await empty(tx, companyId);
-  await tx.insert(bin).values({ companyId, what: "invoice", name: [invoice.party, invoice.number].filter(Boolean).join(", ") || String(id), who, row: { invoice, lines } satisfies InvoiceRow });
+  const [put] = await tx.insert(bin).values({ companyId, what: "invoice", name: [invoice.party, invoice.number].filter(Boolean).join(", ") || String(id), who, row: { invoice, lines } satisfies InvoiceRow }).returning({ id: bin.id });
   await tx.delete(invoices).where(eq(invoices.id, id));
+  return put.id;
 }
 
 export type Binned = { id: number; what: "paper" | "invoice"; name: string; who: string; at: string };

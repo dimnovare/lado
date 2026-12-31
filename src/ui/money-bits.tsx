@@ -33,10 +33,3 @@ export function Pills({ label, items, on }: { label: string; items: { key: strin
     </nav>
   );
 }
-export const Search = ({ action, hint, value, keep = {} }: { action: string; hint: string; value: string; keep?: Record<string, string> }) => (
-  <form action={action} role="search" className="flex w-full gap-2 sm:w-auto">
-    {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-    <input name="find" defaultValue={value} aria-label={hint} placeholder={hint} className="field min-w-0 flex-1 sm:w-[280px]" />
-    <button className="btn btn-quiet btn-small min-h-[48px]" aria-label={hint}><Icon name="search" size={20} /></button>
-  </form>
-);

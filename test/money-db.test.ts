@@ -4,12 +4,12 @@ import type { BankRow } from "@/core/bank";
 import { emptyInvoice, emptyLine, type InvoiceData, type Line } from "@/core/invoice";
 import { takeFile } from "@/db/door";
 import { listBin, putBack } from "@/db/bin";
-import { accept, addHand, before, closeMonth, creditSale, decide, entries, freeRow, insertSale, leftOf, listLog, listRows, moneyBook, openMonth, orderPayments, payable, payFor, removeInvoice, rowAccount, saveInvoice, saveOwn, tag, takeInvoice, takeStatement, toInvoice, unorder, writeSale } from "@/db/money";
+import { accept, addHand, before, chartOf, closeMonth, creditSale, decide, entries, freeRow, insertSale, leftOf, listLog, listRows, moneyBook, openMonth, orderPayments, payable, payFor, removeInvoice, rowAccount, saveInvoice, saveOwn, saveTheirs, tag, takeInvoice, takeStatement, toInvoice, unorder, writeSale } from "@/db/money";
 import { open, type Db } from "@/db/open";
-import { getPaper, savePrefs } from "@/db/papers";
+import { getPaper, getPrefs, savePrefs } from "@/db/papers";
 import { loads, parties } from "@/db/schema";
 import { addLoad } from "@/db/work";
-import { balance, balanced } from "@/core/books";
+import { balance, balanced, programRows } from "@/core/books";
 
 let db: Db;
 const US = 1, THEM = 2, ME = "ann@example.com", IBAN = "EE471000001020145685";
@@ -91,7 +91,7 @@ describe("invoices that come in", () => {
 
 describe("the bin of invoices", () => {
   it("gives an invoice back with its lines, its yes and its paper", async () => {
-    const id = await takeInvoice(db, US, bill(), { source: "service" }), was = await one(id); expect(await removeInvoice(db, US, id, ME)).toBe(true); expect((await moneyBook(db, US)).invoices).toEqual([]);
+    const id = await takeInvoice(db, US, bill(), { source: "service" }), was = await one(id); expect(await removeInvoice(db, US, id, ME)).toBeGreaterThan(0); expect((await moneyBook(db, US)).invoices).toEqual([]);
     const [b] = await listBin(db, US, ["invoice"]); expect(b).toMatchObject({ what: "invoice", who: ME }); expect(await putBack(db, THEM, b.id, ["invoice"], ME)).toBeNull();
     expect(await putBack(db, US, b.id, ["invoice"], ME)).toEqual({ what: "invoice", id }); const now = await one(id); expect(now).toEqual(was); expect((await listLog(db, US)).map((l) => l.what)).toEqual(expect.arrayContaining(["removed", "restored"]));
   });
@@ -153,6 +153,14 @@ describe("bank", () => {
 });
 
 describe("books of a month", () => {
+  it("speak the account numbers of another program", async () => {
+    const id = await takeInvoice(db, US, bill(), { source: "service" }); await decide(db, US, id, "yes", ME);
+    expect(await saveTheirs(db, US, { "2010": " 60.01 ", "4010": "41-1", "9999": "1" })).toEqual([]); expect((await getPrefs(db, US)).theirs).toEqual({ "2010": "60.01", "4010": "41-1" });
+    expect(await saveTheirs(db, US, { "2010": "=1+1", "4010": "10" })).toEqual(["2010"]); expect((await getPrefs(db, US)).theirs["4010"]).toBe("41-1");
+    const rows = async () => programRows(await entries(db, US, await moneyBook(db, US)), await chartOf(db, US), (await getPrefs(db, US)).theirs, "en");
+    expect((await rows()).map((r) => r.account).sort()).toEqual(["1510", "41-1", "60.01"]); expect((await rows()).reduce((n, r) => n + r.debit - r.credit, 0)).toBe(0);
+    await saveTheirs(db, US, { "2010": "" }); expect((await rows()).map((r) => r.account)).toContain("2010"); expect((await getPrefs(db, THEM)).theirs).toEqual({});
+  });
   it("balance, close when nothing is left open, and stay closed", async () => {
     const id = await takeInvoice(db, US, bill(), { source: "service" }); await takeStatement(db, US, [row({ key: "a", text: "A-1001" })], ME);
     const look = async (m = "2026-11") => { const b = await moneyBook(db, US); return before(b, await listRows(db, US, b), m, (await entries(db, US, b))[0]?.date.slice(0, 7) ?? null).filter((x) => x.n).map((x) => x.key); };

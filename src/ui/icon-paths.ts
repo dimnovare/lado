@@ -25,7 +25,7 @@ export const PATHS = {
   talk: "M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5",
   repeat: "M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5",
   today: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4m-7 8.500 2 2 4-4",
-  deal: "M4 21V9l6-4v16M10 9h10v12M3 21h18M14 13h2m-2 4h2M7 12v.1M7 16v.1",
+  deal: "M4 8h15m0 0-4-4m4 4-4 4M20 16H5m0 0 4-4m-4 4 4 4",
   money: "M6 3h12v18l-3-2-3 2-3-2-3 2zM14.500 8.500a3 3 0 1 0 0 5M8.500 10h4M8.500 12h4",
   dots: "M5 12h.01M12 12h.01M19 12h.01",
   more: "M4 6h16M4 12h16M4 18h16",

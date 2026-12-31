@@ -7,7 +7,6 @@ import { REGISTERS } from "@/core/registers";
 import { db } from "@/db";
 import { listKeys } from "@/db/keys";
 import { listOutlets, listSources } from "@/db/work";
-import { Tabs } from "@/ui/chrome";
 import { Icon, type IconName } from "@/ui/icons";
 import { allPapers, companyLoads, session } from "@/app/session";
 
@@ -26,7 +25,6 @@ export default async function Page() {
   const live = keys.filter((k) => k.may === "table").length, assist = keys.filter((k) => k.may === "look" || k.may === "help").length, programs = keys.length - live - assist;
   return (
     <>
-      <Tabs lang={lang} />
       <h1>{t.set.title}</h1>
       <p className="lead">{t.set.lead}</p>
       <div className="flow mt-9">

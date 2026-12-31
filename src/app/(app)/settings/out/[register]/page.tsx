@@ -15,7 +15,7 @@ export default async function Page({ params }: PageProps<"/settings/out/[registe
   if (!r) notFound();
   const now = (await listOutlets(await db(), company.id))[r];
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div className="max-w-[900px]">
       <Link href="/settings" className="link link-tall">{t.set.back}</Link>
       <h1 className="mt-1.5">{r}</h1>
       <p className="lead">{t.reg.lead[r]}</p>

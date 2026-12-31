@@ -105,7 +105,7 @@ const widths = async (pages, { URL, open, shot, fits, ok }) => {
   await Promise.all([["wide", 1280], ["laptop", 1024], ["tablet", 768], ["phone", 390], ["small", 320]].map(async ([name, width]) => {
     const p = await open(width);
     for (const [where, path] of pages) {
-      await p.goto(URL + path);
+      await p.goto(URL + path); await p.waitForFunction(() => !document.querySelector(".greys") && document.querySelector("h1"));
       if (name === "phone" || name === "wide" || (name === "tablet" && where === "loads")) await shot(`${IN}-${name}-${where}`, p);
       await p.evaluate(() => document.querySelectorAll("main details").forEach((d, i) => { if (i < 12) d.open = true; })); await p.waitForTimeout(80);
       await fits(`${IN} ${name} ${where}`, p);

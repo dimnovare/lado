@@ -51,7 +51,7 @@ export function SignIn({ lang, google, letters, failed }: { lang: Lang; google: 
   return (
     <>
       <h1>{t.title}</h1>
-      <p className="lead">{t.lead}</p>
+      <p className="lead">{google ? t.lead : t.leadCode}</p>
       {google && <><button type="button" className="btn btn-quiet mt-7 w-full" disabled={busy} onClick={() => void withGoogle()}><Google />{t.google}</button><p className="or">{t.or}</p></>}
       {letters && (
         <form className={google ? "" : "mt-7"} onSubmit={(e) => { e.preventDefault(); if (/^\S+@\S+\.\S+$/.test(email.trim())) void send(); else setBad("email"); }} noValidate>

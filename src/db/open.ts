@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { drizzle as hosted } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { strict } from "../../scripts/direct.mjs";
 import * as schema from "./schema";
 
 const connect = (client: PGlite) => drizzle(client, { schema });
@@ -21,6 +22,6 @@ export async function open(folder: string): Promise<Db> {
 
 /** The hosted Postgres. Both speak the same language, so the rest of LADO does not know which one it is. Its tables are brought up to date by scripts/migrate.mjs before a new version goes live. */
 export function openHosted(url: string): Db {
-  const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 5000 });
+  const pool = new Pool({ connectionString: strict(url), max: 5, idleTimeoutMillis: 5000 });
   return hosted(pool, { schema }) as unknown as Db;
 }

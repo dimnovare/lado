@@ -5,7 +5,7 @@ export const peopleEn = {
   menu: { today: "Today", loads: "Loads", deals: "Deals", money: "Money", stock: "Stock", send: "Registers", give: "Give data", more: "Menu", set: "Settings" },
   account: { open: "Company and account", companies: "Your companies", people: "People", out: "Sign out", another: "One more company", site: "Front page", practice: "Practice version on this computer.", trial: "Trial version. Please use practice data only, no real companies or invoices yet.", terms: "Terms and data" },
   door: {
-    title: "Sign in", lead: "With Google or with a code to your e-mail. There is no password to remember.", google: "Continue with Google", or: "or", email: "Your e-mail", send: "Send me a code", sending: "Sending…",
+    title: "Sign in", lead: "With Google or with a code to your e-mail. There is no password to remember.", leadCode: "With a code to your e-mail. There is no password to remember.", google: "Continue with Google", or: "or", email: "Your e-mail", send: "Send me a code", sending: "Sending…",
     codeTitle: "Look into your e-mail", codeLead: (e: string) => `A code of 6 digits is on its way to ${e}. It works for 10 minutes.`, code: "The code", enter: "Sign in", other: "Use another address", again: "Send a new code",
     here: "LADO runs on this computer only and sends no letters, so the code stands here:",
     bad: { email: "This does not look like an e-mail address.", code: "The code is not right. Look at the newest letter.", old: "The code is too old. Ask for a new one.", many: "Too many tries. Wait ten minutes.", noAnswer: "LADO did not answer. Try again in a minute.", google: "Google did not let you in. Try again or use a code." },
@@ -36,7 +36,7 @@ export const peopleRu: PeopleText = {
   menu: { today: "Сегодня", loads: "Рейсы", deals: "Сделки", money: "Деньги", stock: "Склад", send: "Регистры", give: "Дать данные", more: "Меню", set: "Настройки" },
   account: { open: "Компания и вход", companies: "Ваши компании", people: "Люди", out: "Выйти", another: "Ещё одна компания", site: "Главная страница", practice: "Учебная версия на этом компьютере.", trial: "Пробная версия. Пока вводите только учебные данные, без настоящих компаний и счетов.", terms: "Условия и данные" },
   door: {
-    title: "Вход", lead: "Через Google или по коду на почту. Пароль запоминать не нужно.", google: "Войти через Google", or: "или", email: "Ваша почта", send: "Прислать код", sending: "Отправляем…",
+    title: "Вход", lead: "Через Google или по коду на почту. Пароль запоминать не нужно.", leadCode: "По коду на почту. Пароль запоминать не нужно.", google: "Войти через Google", or: "или", email: "Ваша почта", send: "Прислать код", sending: "Отправляем…",
     codeTitle: "Проверьте почту", codeLead: (e) => `Код из 6 цифр отправлен на ${e}. Он действует 10 минут.`, code: "Код", enter: "Войти", other: "Другой адрес", again: "Прислать новый код",
     here: "LADO работает только на этом компьютере и писем не отправляет, поэтому код показан здесь:",
     bad: { email: "Это не похоже на адрес почты.", code: "Код не подходит. Посмотрите самое новое письмо.", old: "Код устарел. Запросите новый.", many: "Слишком много попыток. Подождите десять минут.", noAnswer: "LADO не ответил. Попробуйте через минуту.", google: "Google не впустил. Попробуйте ещё раз или войдите по коду." },

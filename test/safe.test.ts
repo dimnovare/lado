@@ -4,14 +4,17 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readTable } from "@/core/read";
 import { measure } from "@/core/unpack";
-import { direct } from "../scripts/direct.mjs";
+import { direct, strict } from "../scripts/direct.mjs";
 
 describe("the address of the hosted database", () => {
   it("one setting is enough for Neon, and another host is left as it is", () => {
     const at = (h: string) => `postgresql://u:p-pooler@${h}/lado?sslmode=require`;
-    expect(direct({ DATABASE_URL: at("ep-calm-1-pooler.eu-central-1.aws.neon.tech") })).toBe(at("ep-calm-1.eu-central-1.aws.neon.tech"));
-    expect(direct({ DATABASE_URL: at("db-pooler.example.com") })).toBe(at("db-pooler.example.com"));
+    expect(direct({ DATABASE_URL: at("ep-calm-1-pooler.eu-central-1.aws.neon.tech") })).toBe(strict(at("ep-calm-1.eu-central-1.aws.neon.tech")));
+    expect(direct({ DATABASE_URL: at("db-pooler.example.com") })).toBe(strict(at("db-pooler.example.com")));
     expect(direct({ DATABASE_URL: "a", DATABASE_URL_UNPOOLED: "b" })).toBe("b"); expect(direct({})).toBeUndefined();
+    // The certificate of the server is always checked in full, whatever a later version of the library makes of "require".
+    const mode = (m: string) => `postgres://a:sslmode=require@h/d?${m}`; for (const m of ["require", "prefer", "verify-ca"]) expect(strict(mode(`sslmode=${m}&channel_binding=require`))).toBe(mode("sslmode=verify-full&channel_binding=require"));
+    for (const m of ["sslmode=disable", "sslmode=verify-full", ""]) expect(strict(mode(m))).toBe(mode(m)); expect(direct({ DATABASE_URL: mode("sslmode=require") })).toBe(mode("sslmode=verify-full"));
   });
 });
 

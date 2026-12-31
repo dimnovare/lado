@@ -4,7 +4,7 @@ import { setReader } from "@/app/actions";
 import { showDate } from "@/core/clean";
 import { db } from "@/db";
 import { getPrefs } from "@/db/papers";
-import { readerInEurope, readerReady } from "@/db/reading";
+import { readerInEurope, readerReady, readsFor } from "@/db/reading";
 import { session } from "@/app/session";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await session()).t.reader.title });
@@ -18,7 +18,7 @@ export default async function Page() {
       <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-2"><h1>{x.title}</h1><span className={`tag ${on ? "tag-ok" : "tag-off"}`}>{on ? x.on : ready ? x.off : x.notReady}</span></div>
       <p className="lead">{x.lead}</p>
       <dl className="note mt-8">
-        {x.points.map(([name, says]) => <div key={name} className="cell cell-6 cell-wide px-5! py-4!"><dt className="text-[20px] font-bold">{name}</dt><dd className="mt-1">{says}</dd></div>)}
+        {x.points.map(([name, says]) => <div key={name} className="cell cell-6 cell-wide px-5! py-4!"><dt className="text-[20px] font-bold">{name}</dt><dd className="mt-1">{says.replace("{n}", String(readsFor(company)))}</dd></div>)}
       </dl>
       <p className="mt-6 max-w-[72ch]">{readerInEurope() ? x.europe : x.world}</p>
       <p className="mt-3 max-w-[72ch]">{x.people}</p>

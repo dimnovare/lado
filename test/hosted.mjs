@@ -50,6 +50,7 @@ try {
   const { rows } = await db.query("select l.id, l.kg, c.name from loads l join companies c on c.id = l.company_id"); ok("a table became a load of Ann", rows.length === 1 && rows[0].kg === 22480 && rows[0].name === "Ann OÜ");
   const load = rows[0]?.id ?? 1, own = await a.p.goto(`${URL_}/load/${load}`), other = await b.p.goto(`${URL_}/load/${load}`);
   ok("Ann sees it, Bob does not", own.status() === 200 && (await a.p.content()).includes("77-9310") && other.status() === 404 && !(await b.p.content()).includes("77-9310"));
+  ok("online the page for reading says 20 papers a day", /20 papers a day/.test(await (await a.ctx.request.get(`${URL_}/settings/reader`)).text()));
   // Every page a link leads to opens for Ann, and nothing of Ann stands on any of them for Bob.
   await db.query("insert into prefs (company_id, parts) select id, $1 from companies on conflict (company_id) do update set parts = excluded.parts", [JSON.stringify(["trucks", "deals", "invoices", "books", "stock"])]);
   const seen = new Set(["/today", "/money"]), bad = [], leaks = []; for (const at of seen) {

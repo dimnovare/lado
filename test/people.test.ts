@@ -54,7 +54,7 @@ describe("coming in", () => {
     const loose = await person("a", "books@example.ee", false);
     expect(await letIn(db, loose)).toBe(0);
     expect(await letIn(db, { ...loose, emailVerified: true })).toBe(1);
-    expect(await companiesOf(db, "a")).toEqual([{ id: 2, name: "Paraugs SIA", country: "LV", role: "books" }]);
+    expect(await companiesOf(db, "a")).toEqual([{ id: 2, name: "Paraugs SIA", country: "LV", readsADay: 20, role: "books" }]);
     expect((await listPeople(db, 2)).asked).toEqual([]);
   });
   it("an invitation that was taken back opens nothing", async () => {

@@ -32,15 +32,18 @@ export async function askService(material: { name: string; type: string; bytes: 
   }
 }
 
+/** How many papers one company may have read in a day: online what stands with the company, on this computer the common limit. */
+export const readsFor = (company: { readsADay: number }) => (process.env.DATABASE_URL ? company.readsADay : MAX_READS);
+
 /** Counts one question to the service, and says no when the company or all companies together have had enough today. The rows stay: they show how much was read in a month. */
 export async function mayRead(db: Db, companyId: number, paperId: number | null): Promise<boolean> {
-  const online = !!process.env.DATABASE_URL, all = Number(process.env.LADO_READS_A_DAY) || 1000;
+  const all = Number(process.env.LADO_READS_A_DAY) || 1000;
   const [{ id }] = await db.insert(reads).values({ companyId, paperId }).returning({ id: reads.id });
   const [[c], [n]] = await Promise.all([
     db.select({ most: companies.readsADay }).from(companies).where(eq(companies.id, companyId)),
     db.select({ all: sql<number>`count(*)::int`, own: sql<number>`count(*) filter (where ${reads.companyId} = ${companyId})::int` }).from(reads).where(gte(reads.createdAt, sql`date_trunc('day', now())`)),
   ]);
-  if (n.all <= all && n.own <= (online ? c.most : MAX_READS)) return true;
+  if (n.all <= all && n.own <= readsFor({ readsADay: c.most })) return true;
   await db.delete(reads).where(eq(reads.id, id));
   return false;
 }

@@ -6,10 +6,10 @@ import type { Db } from "./open";
 import { companies, invites, members, outs, rateLimit, user } from "./schema";
 
 export type Who = { id: string; email: string; emailVerified: boolean };
-export type MyCompany = { id: number; name: string; country: string; role: Role };
+export type MyCompany = { id: number; name: string; country: string; readsADay: number; role: Role };
 
 export const companiesOf = (db: Db, userId: string): Promise<MyCompany[]> =>
-  db.select({ id: companies.id, name: companies.name, country: companies.country, role: members.role }).from(members).innerJoin(companies, eq(companies.id, members.companyId)).where(eq(members.userId, userId)).orderBy(asc(companies.id));
+  db.select({ id: companies.id, name: companies.name, country: companies.country, readsADay: companies.readsADay, role: members.role }).from(members).innerJoin(companies, eq(companies.id, members.companyId)).where(eq(members.userId, userId)).orderBy(asc(companies.id));
 
 /** Counts one try and says whether it is still within the limit. A new count starts when the time is over. */
 export async function within(db: Db, key: string, most: number, ms: number, now = Date.now()): Promise<boolean> {
